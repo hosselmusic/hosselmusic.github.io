@@ -20,7 +20,8 @@ let tracks=[],links=[],ups=[],cos=[],weeks=[],site={};
 let profiles=ls.get('hm-profiles',null)||[{id:'p1',name:'Ik',photo:null,color:'#ffcf3d'}];
 let prof=ls.get('hm-prof','p1');if(!profiles.some(p=>p.id===prof))prof=profiles[0].id;
 const K=k=>prof==='p1'?k:k+'@'+prof;
-const pget=(k,d)=>ls.get(K(k),d),pset=(k,v)=>ls.set(K(k),v);
+const SYNCED=['hm-fav','hm-pl','hm-follow','hm-genres'];
+const pget=(k,d)=>ls.get(K(k),d),pset=(k,v)=>{ls.set(K(k),v);if(prof==='p1'&&SYNCED.includes(k)&&typeof queueSync==='function')queueSync()};
 let favs=new Set(pget('hm-fav',[]));
 let queue=[],qi=-1,shuffle=ls.get('hm-sh',false),repeat=ls.get('hm-rp',false);
 const au=$('au');
@@ -57,7 +58,7 @@ async function upload(file,folder){
 const rmMedia=(...p)=>{const l=p.filter(Boolean);if(l.length)sb.storage.from('media').remove(l).catch(()=>{})};
 
 /* ---------- auth ---------- */
-function setAdmin(on){admin=on;document.body.classList.toggle('admin',on);$('loginBtn').textContent=on?'Uitloggen':'Inloggen';route();render()}
+function setAdmin(on){const was=admin;admin=on;document.body.classList.toggle('admin',on);$('loginBtn').textContent=on?'Uitloggen':'Inloggen';route();render();if(on&&!was){setTimeout(()=>{pullSync();registerDevice().then(()=>{if(document.getElementById('sec-app').classList.contains('on'))renderDevices()})},300)}}
 sb.auth.getSession().then(({data})=>setAdmin(!!data.session));
 sb.auth.onAuthStateChange((_e,s)=>setAdmin(!!s));
 $('loginBtn').addEventListener('click',async()=>{if(admin){await sb.auth.signOut();toast('Uitgelogd');location.hash='#home'}else{$('lgErr').hidden=true;$('login').showModal()}});
@@ -290,7 +291,7 @@ if(window.hmDesktop){window.hmDesktop.onMedia(a=>{if(a==='play')toggle();if(a===
 
 /* ---------- profielen & instellingen ---------- */
 const COLORS=['#ffcf3d','#9ff3ea','#ff7a59','#b99cff','#7ee081','#ff8fc7'];
-const saveProfiles=()=>ls.set('hm-profiles',profiles);
+const saveProfiles=()=>{ls.set('hm-profiles',profiles);if(typeof queueSync==='function')queueSync()};
 const curProf=()=>profiles.find(p=>p.id===prof)||profiles[0];
 const avatar=(p,cls='')=>p.photo?`<img src="${esc(p.photo)}" alt="">`:esc((p.name||'?').trim().charAt(0).toUpperCase());
 function switchProfile(id){
@@ -372,7 +373,7 @@ function similar(t){
 
 /* ---------- instellingen ---------- */
 let follows=pget('hm-follow',[]),favGenres=pget('hm-genres',[]);
-const APP_VERSION='1.5.1';
+const APP_VERSION='1.6.0';
 $('setNav').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(!b)return;for(const x of $('setNav').children)x.setAttribute('aria-current',x===b);for(const x of document.querySelectorAll('.sec'))x.classList.toggle('on',x.id==='sec-'+b.dataset.sec);if(b.dataset.sec==='app')renderDevices();if(b.dataset.sec==='off')renderDl()});
 function renderMusicPrefs(){
   const arts=[...allArtists(tracks).values()].sort((a,b)=>a.localeCompare(b,'nl'));
@@ -398,15 +399,52 @@ async function renderDl(){
 }
 $('dlAllFav').addEventListener('click',()=>downloadMany(tracks.filter(t=>favs.has(t.id))).then(renderDl));
 $('dlClear').addEventListener('click',()=>ask(T('dlclear')+'?','<p class="mut">'+T('dlcleard')+'</p>',async()=>{await idb.clear().catch(()=>{});dlSet.clear();render();renderDl();toast(T('done'))}));
+const devPlatform=()=>{const ua=navigator.userAgent;const os=/iPhone|iPad/.test(ua)?'iPhone':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':/Mac/.test(ua)?'Mac':'Computer';return (window.hmDesktop?'pc-app · ':((navigator.standalone||matchMedia('(display-mode: standalone)').matches)?'app op beginscherm · ':'browser · '))+os};
+const devIcon=pl=>/iPhone|Android/.test(pl)?'📱':'💻';
+let devId=ls.get('hm-device',null);if(!devId){devId='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);ls.set('hm-device',devId)}
+let myDevices=[];
+async function registerDevice(){
+  if(!admin)return;
+  try{const {error}=await sb.from('devices').upsert({id:devId,name:devPlatform(),platform:devPlatform(),version:APP_VERSION,last_seen:new Date().toISOString()});if(error)throw error;
+    const r=await sb.from('devices').select('*').order('last_seen',{ascending:false});if(!r.error)myDevices=r.data||[]}catch(e){myDevices=null}
+}
+function ago(d){const m=Math.round((Date.now()-ts(d))/60000);return m<2?'nu actief':m<60?m+' min geleden':m<1440?Math.round(m/60)+' uur geleden':Math.round(m/1440)+' dagen geleden'}
 function renderDevices(){
-  const ua=navigator.userAgent,os=/Windows/.test(ua)?'Windows':/Mac/.test(ua)?'Mac':/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iPhone / iPad':'Computer';
-  $('devBody').innerHTML=`<div class="dev"><span class="di">💻</span><div style="flex:1"><b>${T('thisDevice')} · ${os}</b><br><span class="mut small">HosselMusic ${APP_VERSION} · ${profiles.length} ${T('profiles')} · ${dlSet.size} ${T('songsDl')}</span></div><span class="off">${T('active')}</span></div>
-  <div class="dev"><span class="di">📱</span><div style="flex:1"><b>${T('phone')}</b><br><span class="mut small">${T('phoneD')}</span></div></div>
-  <p class="mut small">${T('devNote')}</p>`;
+  const here=devPlatform();
+  let h='';
+  if(admin&&myDevices&&myDevices.length){
+    h+=`<p class="mut">Apparaten waarop je met je account bent ingelogd:</p>`+myDevices.map(d=>`<div class="dev"><span class="di">${devIcon(d.platform)}</span><div style="flex:1;min-width:0"><b>${esc(d.platform||'Apparaat')}${d.id===devId?' · dit apparaat':''}</b><br><span class="mut small">HosselMusic ${esc(d.version||'')} · ${ago(d.last_seen)}</span></div>${d.id===devId?'<span class="off">Actief</span>':`<button class="btn ghost sm" data-devrm="${esc(d.id)}">Verwijderen</button>`}</div>`).join('');
+  }else{
+    h+=`<div class="dev"><span class="di">${devIcon(here)}</span><div style="flex:1"><b>${T('thisDevice')} · ${esc(here)}</b><br><span class="mut small">HosselMusic ${APP_VERSION} · ${profiles.length} ${T('profiles')} · ${dlSet.size} ${T('songsDl')}</span></div><span class="off">${T('active')}</span></div>`;
+    if(admin&&myDevices===null)h+=`<p class="note small">Voer eerst de extra SQL-regels voor apparaten uit in Supabase.</p>`;
+  }
+  h+=`<div class="card" style="margin-top:14px"><h4 style="margin-top:0">HosselMusic op andere apparaten</h4><p class="mut small" style="margin:0">📱 Telefoon: open <b>hosselmusic.github.io</b>. Op iPhone in Safari: Delen → Zet op beginscherm. Op Android in Chrome: ⋮ → Toevoegen aan startscherm.<br>💻 Pc: download de app via de knop op de site.</p></div>`;
+  h+=`<p class="mut small">${admin?'Je profiel, playlists, favorieten en gevolgde artiesten zijn gelijk op al je apparaten. Downloads en stats blijven per apparaat.':T('devNote')}</p>`;
+  $('devBody').innerHTML=h;
+}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-devrm]');if(!b)return;await sb.from('devices').delete().eq('id',b.dataset.devrm);myDevices=(myDevices||[]).filter(d=>d.id!==b.dataset.devrm);renderDevices();toast('Apparaat verwijderd')});
+/* account-sync: profiel + playlists + favorieten + gevolgde artiesten gelijk op al je apparaten */
+let syncTimer=null,syncing=false;
+const syncPayload=()=>{const p=profiles.find(x=>x.id==='p1')||profiles[0];return {profile:{name:p.name,photo:p.photo,color:p.color},fav:ls.get('hm-fav',[]),pl:ls.get('hm-pl',[]),follow:ls.get('hm-follow',[]),genres:ls.get('hm-genres',[])}};
+function queueSync(){if(!admin||syncing)return;clearTimeout(syncTimer);syncTimer=setTimeout(pushSync,1500)}
+async function pushSync(){try{const at=new Date().toISOString();const {error}=await sb.from('user_data').upsert({data:syncPayload(),updated:at});if(!error)ls.set('hm-sync-at',at)}catch{}}
+async function pullSync(){
+  if(!admin)return;
+  try{const {data,error}=await sb.from('user_data').select('*').maybeSingle();if(error)return;
+    const local=ls.get('hm-sync-at',null);
+    if(data&&data.data&&(!local||ts(data.updated)>ts(local))){
+      syncing=true;const d=data.data,p=profiles.find(x=>x.id==='p1')||profiles[0];
+      if(d.profile){p.name=d.profile.name||p.name;p.photo=d.profile.photo??p.photo;p.color=d.profile.color||p.color;ls.set('hm-profiles',profiles)}
+      if(Array.isArray(d.fav))ls.set('hm-fav',d.fav);if(Array.isArray(d.pl))ls.set('hm-pl',d.pl);if(Array.isArray(d.follow))ls.set('hm-follow',d.follow);if(Array.isArray(d.genres))ls.set('hm-genres',d.genres);
+      ls.set('hm-sync-at',data.updated);
+      if(prof==='p1'){favs=new Set(ls.get('hm-fav',[]));pls=ls.get('hm-pl',[]);follows=ls.get('hm-follow',[]);favGenres=ls.get('hm-genres',[])}
+      syncing=false;render();toast('Je profiel is bijgewerkt vanaf je andere apparaat');
+    }else await pushSync();
+  }catch{syncing=false}
 }
 const INFO=[
  ['Versie en wat is nieuw',`HosselMusic ${APP_VERSION}\n\nNieuw in deze versie:\n• Instellingen met meldingen, taal, muziek en artiesten, apparaten en offline luisteren\n• Nummers downloaden voor offline luisteren, ook in het vliegtuig\n• Artiesten volgen en een rij "Voor jou" op de homepage\n• Automatisch doorspelen met vergelijkbare nummers\n• Luisterstats per dag, top artiesten en genres\n• Profielen met profielfoto\n• Vrienden uitnodigen\n• Blijft spelen via het icoontje rechtsonder`],
- ['Privacybeleid','HosselMusic verzamelt zo weinig mogelijk.\n\n• Je profielen, playlists, favorieten, stats en downloads staan alleen op je eigen apparaat. Wij kunnen die niet zien.\n• Om muziek te laden maakt de app verbinding met onze opslag (Supabase, servers in de EU). Daarbij wordt zoals bij elke website je IP-adres verwerkt.\n• We verkopen geen gegevens en tonen geen reclame.\n• Je kunt alles wissen door je profiel te verwijderen of de app te verwijderen.\n\nVragen? Neem contact op via Info & support.'],
+ ['Privacybeleid','HosselMusic verzamelt zo weinig mogelijk.\n\n• Je profielen, playlists, favorieten, stats en downloads staan op je eigen apparaat. Alleen als je bent ingelogd, worden je profiel, playlists, favorieten en gevolgde artiesten ook bij je account bewaard, zodat ze op al je apparaten gelijk zijn.\n• Om muziek te laden maakt de app verbinding met onze opslag (Supabase, servers in de EU). Daarbij wordt zoals bij elke website je IP-adres verwerkt.\n• We verkopen geen gegevens en tonen geen reclame.\n• Je kunt alles wissen door je profiel te verwijderen of de app te verwijderen.\n\nVragen? Neem contact op via Info & support.'],
  ['Gebruiksvoorwaarden','• HosselMusic is gratis en bedoeld voor persoonlijk gebruik.\n• Je mag de app delen met vrienden, maar niet aanpassen of als je eigen app uitgeven.\n• Muziek in HosselMusic mag je niet doorverkopen of zelf openbaar verspreiden.\n• We doen ons best dat alles werkt, maar kunnen niet beloven dat de app altijd beschikbaar is.\n• We kunnen deze voorwaarden aanpassen. De nieuwste versie staat altijd hier.'],
  ['Regels van het platform','• Op HosselMusic staat alleen muziek waarvan de artiest toestemming heeft gegeven.\n• Geen leaks, geen gestolen of illegaal gedeelde nummers.\n• Geen haat, discriminatie of bedreigingen in teksten bij nummers of nieuws.\n• Ben je artiest en staat jouw muziek er zonder toestemming op? Laat het weten via Info & support, dan halen we het meteen weg.'],
  ['Cookiebeleid','HosselMusic gebruikt geen cookies voor reclame of tracking. De app bewaart alleen instellingen, profielen en downloads lokaal op je apparaat, zodat alles werkt zoals je het hebt ingesteld.'],
