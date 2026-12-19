@@ -27,6 +27,11 @@ const au=$('au');
 const dlSet=new Set();
 const canPlay=t=>!!t.audio_path&&(!offline||dlSet.has(t.id))&&(typeof okExpl!=='function'||okExpl(t));
 const ext=t=>safeUrl(t.url);
+// Artiesten gescheiden door een komma (of & / feat.) zijn losse artiesten; dezelfde naam telt overal maar één keer
+const splitArtists=a=>String(a||'').split(/\s*(?:,|&|\bfeat\.|\bfeat\b|\bft\.|\bft\b|\bfeaturing\b)\s*/i).map(x=>x.replace(/[()\[\]]/g,'').trim()).filter(x=>x.length>0);
+const artKey=a=>a.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+const allArtists=list=>{const m=new Map();for(const t of list)for(const a of splitArtists(t.artist)){const k=artKey(a);if(!m.has(k))m.set(k,a)}return m};
+const follows_has=t=>splitArtists(t.artist).some(a=>follows.some(f=>artKey(f)===artKey(a)));
 const appLink=()=>{const l=links.find(x=>x.cat==='app');return l?safeUrl(l.url):''};
 
 /* ---------- data ---------- */
@@ -107,7 +112,7 @@ function emptyState(msg){
 function render(){
   const v=vis();
   $('sN').textContent=v.length;
-  $('sA').textContent=new Set(v.map(t=>(t.artist||'').trim().toLowerCase()).filter(Boolean)).size;
+  $('sA').textContent=allArtists(v).size;
   $('sT').textContent=fmt(v.reduce((a,t)=>a+(t.duration||0),0));
   const gs=[...new Set(v.map(t=>t.genre).filter(Boolean))].sort();
   const fg=$('fg'),cur=fg.value;
@@ -216,13 +221,13 @@ function renderStats(){
   for(let i=n-1;i>=0;i--){const d=new Date(today.getFullYear(),today.getMonth(),today.getDate()-i);list.push({d,s:days[dayKey(d)]||0})}
   const rangeSec=stRange?list.reduce((a,x)=>a+x.s,0):listenSec;
   let streak=0;for(let i=0;;i++){const d=new Date(today.getFullYear(),today.getMonth(),today.getDate()-i);if((days[dayKey(d)]||0)>=60)streak++;else if(i>0||streak>0)break;else continue;if(i>400)break}
-  const arts={},gens={};for(const x of byTrack){if(x.t.artist)arts[x.t.artist]=(arts[x.t.artist]||0)+x.n;if(x.t.genre)gens[x.t.genre]=(gens[x.t.genre]||0)+x.n}
+  const arts={},gens={},artName={};for(const x of byTrack){for(const a of splitArtists(x.t.artist)){const k=artKey(a);artName[k]=artName[k]||a;arts[artName[k]]=(arts[artName[k]]||0)+x.n}if(x.t.genre)gens[x.t.genre]=(gens[x.t.genre]||0)+x.n}
   const top=(o)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,5);
   const bars=(rows,lab)=>{const m=rows[0]?.[1]||1;return rows.length?rows.map(([k,v])=>`<div class="bar"><span class="tt">${esc(k)}</span><span class="du">${v}×</span><div class="tk"><i style="width:${Math.round(v/m*100)}%"></i></div></div>`).join(''):`<p class="mut small">${lab}</p>`};
   const maxDay=Math.max(60,...list.map(x=>x.s));
   const showDays=list.slice(-Math.min(list.length,stRange===30?30:14));
   const wd=['zo','ma','di','wo','do','vr','za'];
-  $('stBody').innerHTML=`<div class="kpi"><div><b>${Math.round(rangeSec/60)}</b><span class="mut small">minuten geluisterd${stRange?` (${stRange} dagen)`:''}</span></div><div><b>${totalPlays}</b><span class="mut small">keer afgespeeld</span></div><div><b>${new Set(byTrack.map(x=>x.t.artist).filter(Boolean)).size}</b><span class="mut small">verschillende artiesten</span></div><div><b>${streak}</b><span class="mut small">dagen op rij geluisterd</span></div></div>
+  $('stBody').innerHTML=`<div class="kpi"><div><b>${Math.round(rangeSec/60)}</b><span class="mut small">minuten geluisterd${stRange?` (${stRange} dagen)`:''}</span></div><div><b>${totalPlays}</b><span class="mut small">keer afgespeeld</span></div><div><b>${allArtists(byTrack.map(x=>x.t)).size}</b><span class="mut small">verschillende artiesten</span></div><div><b>${streak}</b><span class="mut small">dagen op rij geluisterd</span></div></div>
     <div class="card"><h3>Minuten per dag</h3><div class="days" style="--n:${showDays.length}">${showDays.map(x=>`<div class="${dayKey(x.d)===dayKey(today)?'today':''}" title="${Math.round(x.s/60)} min"><i style="height:${Math.round(x.s/maxDay*100)}%"></i><span>${showDays.length>14?x.d.getDate():wd[x.d.getDay()]}</span></div>`).join('')}</div></div>
     <div class="two" style="margin-top:16px"><div class="card"><h3>Meest gespeelde nummers</h3>${bars(byTrack.slice(0,10).map(x=>[x.t.title+(x.t.artist?' – '+x.t.artist:''),x.n]),'Luister wat nummers, dan zie je hier je toppers.')}</div>
     <div class="card"><h3>Top artiesten</h3>${bars(top(arts),'Nog geen artiesten.')}<h3 style="margin-top:20px">Top genres</h3>${bars(top(gens),'Nog geen genres.')}</div></div>`;
@@ -240,7 +245,7 @@ function renderHomeExtra(){
   $('recent').innerHTML=rl.length?rl.map(t=>`<button class="rcc" data-rc="${esc(t.id)}">${cover(t)}<span class="pp">${curId()===t.id&&!au.paused?'❚❚':'▶'}</span><span style="min-width:0"><span class="tt" style="display:block">${esc(t.title)}</span><span class="ta" style="display:block">${esc(t.artist||'')}</span></span></button>`).join(''):'<p class="mut">Nummers die je afspeelt komen hier te staan.</p>';
   renderStats();
   const top=Object.entries(plays).map(([id,n])=>({t:tracks.find(x=>x.id===id),n})).filter(x=>x.t).sort((a,b)=>b.n-a.n).slice(0,5);
-  const arts={};for(const x of top)if(x.t.artist)arts[x.t.artist]=(arts[x.t.artist]||0)+x.n;
+  const arts={},an={};for(const x of top)for(const a of splitArtists(x.t.artist)){const k=artKey(a);an[k]=an[k]||a;arts[an[k]]=(arts[an[k]]||0)+x.n}
   const topArt=Object.entries(arts).sort((a,b)=>b[1]-a[1])[0];
   const max=top[0]?.n||1;
   $('stats').innerHTML=`<div class="stt"><div><b>${Math.round(listenSec/60)}</b><span class="mut small">minuten geluisterd</span></div><div><b>${Object.values(plays).reduce((a,b)=>a+b,0)}</b><span class="mut small">keer afgespeeld</span></div><div><b style="font-size:20px;margin-top:6px">${topArt?esc(topArt[0]):'–'}</b><span class="mut small">top artiest</span></div></div>`+
@@ -298,7 +303,7 @@ function renderProfile(){
   const av=$('avBtn');av.innerHTML=avatar(p);av.style.background=p.color;
   const mins=Math.round(listenSec/60),nPl=pls.length,nFav=favs.size;
   $('prHead').innerHTML=`<div class="big" style="background:${esc(p.color)}">${avatar(p)}</div><div style="flex:1;min-width:0"><p class="mut" style="margin:0">Profiel</p><h2>${esc(p.name)}</h2><p class="mut">${nPl} playlist${nPl===1?'':'s'} · ${nFav} favorieten · ${mins} minuten geluisterd</p><div class="cta"><button class="btn" id="profEdit">Profiel bewerken</button><a class="btn ghost" href="#playlists">Mijn playlists</a></div></div>`;
-  const ra=[...new Set(recent.map(id=>tracks.find(t=>t.id===id)?.artist).filter(Boolean))].slice(0,8);
+  const ra=[...allArtists(recent.map(id=>tracks.find(t=>t.id===id)).filter(Boolean)).values()].slice(0,8);
   $('prHead').insertAdjacentHTML('beforeend',`<div style="flex-basis:100%">${settings.recentArt&&ra.length?`<h4>Onlangs afgespeelde artiesten</h4><div class="chips">${ra.map(a=>`<span class="gn">${esc(a)}</span>`).join('')}</div>`:''}${settings.plProf&&pls.length?`<h4>Playlists</h4><div class="chips">${pls.map(p=>`<button class="chip" data-pl="${esc(p.id)}" onclick="location.hash='#playlists'">${esc(p.name)}</button>`).join('')}</div>`:''}</div>`);
   $('profs').innerHTML=profiles.map(x=>`<button data-prof="${esc(x.id)}" aria-current="${x.id===prof}"><span class="pa" style="background:${esc(x.color)}">${avatar(x)}</span><span>${esc(x.name)}</span></button>`).join('');
 }
@@ -361,16 +366,16 @@ async function unDownload(t){await idb.del(t.id).catch(()=>{});dlSet.delete(t.id
 async function downloadMany(list){for(const t of list.filter(x=>x.audio_path&&!dlSet.has(x.id)))await download(t)}
 function similar(t){
   const recentSet=new Set(recent.slice(0,15));const pool=tracks.filter(x=>canPlay(x)&&x.id!==t.id&&!recentSet.has(x.id));
-  const sc=x=>(x.artist&&x.artist===t.artist?3:0)+(x.genre&&x.genre===t.genre?2:0)+(follows.includes(x.artist)?1:0)+(settings.taste&&plays[x.id]?Math.min(2,plays[x.id]/5):0)+Math.random();
+  const tk=new Set(splitArtists(t.artist).map(artKey));const sc=x=>(splitArtists(x.artist).some(a=>tk.has(artKey(a)))?3:0)+(x.genre&&x.genre===t.genre?2:0)+(follows_has(x)?1:0)+(settings.taste&&plays[x.id]?Math.min(2,plays[x.id]/5):0)+Math.random();
   return pool.sort((a,b)=>sc(b)-sc(a))[0]||null;
 }
 
 /* ---------- instellingen ---------- */
 let follows=pget('hm-follow',[]),favGenres=pget('hm-genres',[]);
-const APP_VERSION='1.5.0';
+const APP_VERSION='1.5.1';
 $('setNav').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(!b)return;for(const x of $('setNav').children)x.setAttribute('aria-current',x===b);for(const x of document.querySelectorAll('.sec'))x.classList.toggle('on',x.id==='sec-'+b.dataset.sec);if(b.dataset.sec==='app')renderDevices();if(b.dataset.sec==='off')renderDl()});
 function renderMusicPrefs(){
-  const arts=[...new Set(tracks.map(t=>(t.artist||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'nl'));
+  const arts=[...allArtists(tracks).values()].sort((a,b)=>a.localeCompare(b,'nl'));
   const gens=[...new Set(tracks.map(t=>(t.genre||'').trim()).filter(Boolean))].sort();
   $('artChips').innerHTML=arts.map(a=>`<button class="chip" data-follow="${esc(a)}" aria-pressed="${follows.includes(a)}">${follows.includes(a)?'✓ ':''}${esc(a)}</button>`).join('')||`<p class="mut small">${T('noArt')}</p>`;
   $('genChips').innerHTML=gens.map(g=>`<button class="chip" data-genre="${esc(g)}" aria-pressed="${favGenres.includes(g)}">${esc(g)}</button>`).join('')||`<p class="mut small">${T('noGen')}</p>`;
@@ -382,10 +387,10 @@ document.addEventListener('click',e=>{
 function renderForYou(){
   const tasteG=settings.taste?Object.entries(plays).map(([id,n])=>[tracks.find(x=>x.id===id),n]).filter(x=>x[0]&&x[0].genre).reduce((o,[t,n])=>(o[t.genre]=(o[t.genre]||0)+n,o),{}):{};
   const topG=Object.entries(tasteG).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]);
-  const l=tracks.filter(t=>canPlay(t)&&(follows.includes(t.artist)||favGenres.includes(t.genre)||topG.includes(t.genre))).sort((a,b)=>ts(b.added)-ts(a.added)).slice(0,6);
+  const l=tracks.filter(t=>canPlay(t)&&(follows_has(t)||favGenres.includes(t.genre)||topG.includes(t.genre))).sort((a,b)=>ts(b.added)-ts(a.added)).slice(0,6);
   $('forYou').innerHTML=l.length?`<div class="sech"><h2>${T('forYou')}</h2><a class="btn ghost sm" href="#instellingen" data-goset="muz">${T('adjust')}</a></div><div class="rc" style="margin-bottom:28px">${l.map(t=>`<button class="rcc" data-fy="${esc(t.id)}">${cover(t)}<span class="pp">▶</span><span style="min-width:0"><span class="tt" style="display:block">${esc(t.title)}</span><span class="ta" style="display:block">${esc(t.artist||'')}</span></span></button>`).join('')}</div>`:'';
 }
-document.addEventListener('click',e=>{const fy=e.target.closest('[data-fy]');if(fy){const l=tracks.filter(t=>canPlay(t)&&(follows.includes(t.artist)||favGenres.includes(t.genre))).sort((a,b)=>ts(b.added)-ts(a.added));const k=l.findIndex(t=>t.id===fy.dataset.fy);if(k>=0)playList(l,k)}
+document.addEventListener('click',e=>{const fy=e.target.closest('[data-fy]');if(fy){const l=tracks.filter(t=>canPlay(t)&&(follows_has(t)||favGenres.includes(t.genre))).sort((a,b)=>ts(b.added)-ts(a.added));const k=l.findIndex(t=>t.id===fy.dataset.fy);if(k>=0)playList(l,k)}
   const gs=e.target.closest('[data-goset]');if(gs){setTimeout(()=>{const b=$('setNav').querySelector(`[data-sec="${gs.dataset.goset}"]`);if(b)b.click()},50)}});
 async function renderDl(){
   let bytes=0;try{const est=await navigator.storage?.estimate?.();bytes=est?.usage||0}catch{}
@@ -415,7 +420,7 @@ function afterLoad(){
   if(offline||!tracks.length)return;
   const newest=Math.max(...tracks.map(t=>ts(t.added))),seen=ls.get('hm-seen',0);
   if(seen&&newest>seen){const nw=tracks.filter(t=>ts(t.added)>seen);
-    const fol=nw.filter(t=>follows.includes(t.artist));
+    const fol=nw.filter(t=>follows_has(t));
     if(settings.followNotif&&fol.length)sysNotify('Nieuw van '+fol[0].artist,fol.map(t=>t.title).slice(0,3).join(', '));
     else if(settings.newMusic)sysNotify('Nieuw op HosselMusic',nw.length===1?`${nw[0].title}${nw[0].artist?' – '+nw[0].artist:''}`:`${nw.length} nieuwe nummers`)}
   ls.set('hm-seen',newest);
