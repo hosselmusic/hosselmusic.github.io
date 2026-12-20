@@ -181,7 +181,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .pll button{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:52px;display:flex;gap:10px;align-items:center}
 .pll button[aria-current=true]{border-color:var(--acc);background:rgba(255,207,61,.1)}
 .pll small{color:var(--mut);margin-left:auto}
-.plc{width:36px;height:36px;border-radius:8px;flex:none;display:grid;place-items:center;font-weight:800;color:var(--accInk);background:var(--acc)}
+.plc{width:36px;height:36px;border-radius:8px;flex:none;overflow:hidden;display:grid;place-items:center;font-weight:800;color:var(--accInk);background:var(--acc)}
 .plhd{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 .plhd .plc{width:88px;height:88px;border-radius:16px;font-size:34px}
 .plhd h3{font-size:clamp(26px,3.5vw,36px);margin:0}
@@ -429,7 +429,7 @@ body.mini #miniExit{display:grid!important}
   <div class="band">
     <div class="wrap">
       <h2>Mijn playlists</h2>
-      <p class="mut">Je playlists zijn privé: ze staan alleen op deze pc en niemand anders ziet ze. Voeg nummers toe met de + bij een nummer.</p>
+      <p class="mut">Je playlists zijn privé: alleen jij ziet ze. Met een account staan ze op al je apparaten. Voeg nummers toe met de + bij een nummer, en geef je playlist een cover met Bewerken.</p>
       <div class="pls">
         <aside>
           <button class="btn" id="plNew" style="width:100%">+ Nieuwe playlist</button>
@@ -612,6 +612,7 @@ body.mini #miniExit{display:grid!important}
 
       <div class="pane on" id="p-ov">
         <div class="kp" id="kp"></div>
+        <div class="card" style="margin-bottom:16px"><h3 style="margin-top:0">Gebruikers</h3><div id="usageBox"><p class="mut">Laden…</p></div></div>
         <div class="help"><b>Zo werkt het.</b> Kies hierboven wat je wilt aanpassen. Bij elk onderdeel kun je iets toevoegen, en eronder staat een lijst waarin je alles kunt bewerken of verwijderen.</div>
         <div class="cta">
           <button class="btn" data-go="nr">+ Nummers toevoegen</button>

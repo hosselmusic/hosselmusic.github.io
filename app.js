@@ -50,6 +50,7 @@ async function loadAll(fill=true){
   loaded=true;if(fill)fillTexts();render();
   if(typeof resumeLast==='function')resumeLast();
   if(!offline&&typeof loadArtPics==='function'&&!loadAll._pics){loadAll._pics=1;loadArtPics()}
+  if(typeof pingUsage==='function')pingUsage();
 }
 const run=async(p,msg='Opgeslagen')=>{const r=await p;if(r&&r.error)throw r.error;await loadAll();if(msg)toast(msg)};
 async function upload(file,folder){
@@ -71,6 +72,7 @@ async function setAuth(session){
   const was=loggedIn;loggedIn=!!session;admin=loggedIn?await checkAdmin():false;
   document.body.classList.toggle('admin',admin);document.body.classList.toggle('user',loggedIn);
   $('loginBtn').textContent=loggedIn?'Uitloggen':'Inloggen';route();render();
+  if(admin)setTimeout(()=>loadUsage(),400);
   if(loggedIn&&!was){setTimeout(()=>{pullSync();registerDevice().then(()=>{if(document.getElementById('sec-app').classList.contains('on'))renderDevices()})},300)}
 }
 sb.auth.getSession().then(({data})=>setAuth(data.session));
@@ -211,7 +213,8 @@ let pls=pget('hm-pl',[]),plSel=pget('hm-plsel',null);
 const savePl=()=>pset('hm-pl',pls);
 const curPl=()=>pls.find(p=>p.id===plSel)||null;
 const plTracks=p=>p?p.tracks.map(id=>tracks.find(t=>t.id===id)).filter(Boolean):[];
-const plLetter=p=>esc((p.name||'P').trim().charAt(0).toUpperCase());
+const plLetter=p=>p.cover?`<img src="${esc(p.cover)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`:esc((p.name||'P').trim().charAt(0).toUpperCase());
+const shrinkCover=f=>new Promise((res,rej)=>{const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=300;const x=c.getContext('2d');const m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,300,300);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.82))};im.onerror=rej;im.src=u});
 function newPl(name){const p={id:'pl'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:name||'Nieuwe playlist',tracks:[],created:Date.now()};pls.push(p);savePl();return p}
 function renderPl(){
   if(plSel&&!curPl())plSel=null;
@@ -221,8 +224,8 @@ function renderPl(){
   const p=plSel==='__fav'?fav:curPl();
   if(!p){$('plView').innerHTML='<div class="empty"><h3>Nog geen playlists</h3><p class="mut">Maak je eerste playlist en zet er nummers in met de + bij een nummer.</p></div>';return}
   const l=plTracks(p),dur=l.reduce((a,t)=>a+(t.duration||0),0),isFav=p.id==='__fav';
-  $('plView').innerHTML=`<div class="plhd"><span class="plc" ${isFav?'style="background:var(--glow)"':''}>${isFav?'★':plLetter(p)}</span><div style="flex:1;min-width:0"><h3>${esc(p.name)}</h3><span class="mut">${l.length} nummers${dur?' · '+fmt(dur):''}</span></div>
-    <div class="cta"><button class="btn" data-plact="play" ${l.some(canPlay)?'':'disabled'}>▶ Afspelen</button><button class="btn ghost" data-plact="shuffle" ${l.some(canPlay)?'':'disabled'}>Shuffle</button>${isFav?'':'<button class="btn ghost sm" data-plact="rename">Naam wijzigen</button><button class="btn ghost sm" data-plact="del">Verwijderen</button>'}</div></div>
+  $('plView').innerHTML=`<div class="plhd"><span class="plc" ${isFav?'style="background:var(--glow)"':''}>${isFav?'★':plLetter(p)}</span><div style="flex:1;min-width:0"><h3>${esc(p.name)}</h3>${p.desc?`<p style="margin:4px 0 6px;white-space:pre-line">${esc(p.desc)}</p>`:''}<span class="mut">${l.length} nummers${dur?' · '+fmt(dur):''}</span></div>
+    <div class="cta"><button class="btn" data-plact="play" ${l.some(canPlay)?'':'disabled'}>▶ Afspelen</button><button class="btn ghost" data-plact="shuffle" ${l.some(canPlay)?'':'disabled'}>Shuffle</button>${isFav?'':'<button class="btn ghost sm" data-plact="rename">Bewerken</button><button class="btn ghost sm" data-plact="del">Verwijderen</button>'}</div></div>
     <ul class="tl">${l.length?l.map(t=>row(t,isFav?'favpl':'pl')).join(''):`<div class="empty"><h3>Deze playlist is nog leeg</h3><p class="mut">Ga naar Muziek en klik op de + bij een nummer.</p><a class="btn" href="#muziek">Naar muziek</a></div>`}</ul>`;
 }
 function addToPl(id){
@@ -237,7 +240,7 @@ document.addEventListener('click',e=>{
   const a=e.target.closest('[data-plact]');if(!a)return;
   const p=curPl(),isFav=plSel==='__fav',l=isFav?plTracks({tracks:[...favs]}):plTracks(p);
   if(a.dataset.plact==='play'||a.dataset.plact==='shuffle'){const pl=l.filter(canPlay);const old=shuffle;shuffle=a.dataset.plact==='shuffle';playList(pl,0);shuffle=old}
-  if(a.dataset.plact==='rename'&&p)form('Naam wijzigen',[{k:'name',l:'Naam',v:p.name}],o=>{p.name=o.name||p.name;savePl();render()});
+  if(a.dataset.plact==='rename'&&p){form('Playlist bewerken',[{k:'name',l:'Naam',v:p.name},{k:'desc',l:'Beschrijving (mag leeg)',t:'area',v:p.desc||''},{k:'cover',l:'Cover van je playlist',t:'file'}].concat(p.cover?[{k:'rmc',l:'Cover weghalen',t:'chk',v:false}]:[]),async o=>{p.name=o.name||p.name;p.desc=o.desc.slice(0,300);if(o.cover){try{p.cover=await shrinkCover(o.cover)}catch{toast('Die foto lukt niet')}}if(o.rmc)delete p.cover;savePl();render();toast('Playlist opgeslagen')})}
   if(a.dataset.plact==='del'&&p)ask('Playlist verwijderen?',`<p class="mut">"${esc(p.name)}" wordt van deze pc verwijderd. De nummers blijven gewoon in HosselMusic.</p>`,()=>{pls=pls.filter(x=>x!==p);savePl();plSel=null;render()});
 });
 let addId=null;
@@ -423,7 +426,7 @@ function similar(t){
 
 /* ---------- instellingen ---------- */
 let follows=pget('hm-follow',[]),favGenres=pget('hm-genres',[]);
-const APP_VERSION='1.8.0';
+const APP_VERSION='1.8.1';
 $('setNav').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(!b)return;for(const x of $('setNav').children)x.setAttribute('aria-current',x===b);for(const x of document.querySelectorAll('.sec'))x.classList.toggle('on',x.id==='sec-'+b.dataset.sec);if(b.dataset.sec==='app')renderDevices();if(b.dataset.sec==='off')renderDl()});
 function renderMusicPrefs(){
   const arts=[...allArtists(tracks).values()].sort((a,b)=>a.localeCompare(b,'nl'));
@@ -494,7 +497,7 @@ async function pullSync(){
 }
 const INFO=[
  ['Versie en wat is nieuw',`HosselMusic ${APP_VERSION}\n\nNieuw in deze versie:\n• Instellingen met meldingen, taal, muziek en artiesten, apparaten en offline luisteren\n• Nummers downloaden voor offline luisteren, ook in het vliegtuig\n• Artiesten volgen en een rij "Voor jou" op de homepage\n• Automatisch doorspelen met vergelijkbare nummers\n• Luisterstats per dag, top artiesten en genres\n• Profielen met profielfoto\n• Vrienden uitnodigen\n• Blijft spelen via het icoontje rechtsonder`],
- ['Privacybeleid','HosselMusic verzamelt zo weinig mogelijk.\n\n• Je profielen, playlists, favorieten, stats en downloads staan op je eigen apparaat. Heb je een account, dan worden je e-mailadres, profiel, playlists, favorieten, gevolgde artiesten en een lijst van je apparaten bij je account bewaard, zodat alles op al je apparaten gelijk is. Alleen jij kunt die gegevens zien. Wil je je account laten verwijderen? Neem contact op via Info & support.\n• Om muziek te laden maakt de app verbinding met onze opslag (Supabase, servers in de EU). Daarbij wordt zoals bij elke website je IP-adres verwerkt.\n• We verkopen geen gegevens en tonen geen reclame.\n• Je kunt alles wissen door je profiel te verwijderen of de app te verwijderen.\n\nVragen? Neem contact op via Info & support.'],
+ ['Privacybeleid','HosselMusic verzamelt zo weinig mogelijk.\n\n• Je profielen, playlists, favorieten, stats en downloads staan op je eigen apparaat. Heb je een account, dan worden je e-mailadres, profiel, playlists, favorieten, gevolgde artiesten en een lijst van je apparaten bij je account bewaard, zodat alles op al je apparaten gelijk is. Alleen jij kunt die gegevens zien. Wil je je account laten verwijderen? Neem contact op via Info & support.\n• Om muziek te laden maakt de app verbinding met onze opslag (Supabase, servers in de EU). Daarbij wordt zoals bij elke website je IP-adres verwerkt.\n• We tellen anoniem hoeveel apparaten HosselMusic per dag gebruiken: alleen een willekeurige code en het soort apparaat (pc, iPhone, Android of website), zonder naam of e-mail.\n• We verkopen geen gegevens en tonen geen reclame.\n• Je kunt alles wissen door je profiel te verwijderen of de app te verwijderen.\n\nVragen? Neem contact op via Info & support.'],
  ['Gebruiksvoorwaarden','• HosselMusic is gratis en bedoeld voor persoonlijk gebruik.\n• Je mag de app delen met vrienden, maar niet aanpassen of als je eigen app uitgeven.\n• Muziek in HosselMusic mag je niet doorverkopen of zelf openbaar verspreiden.\n• We doen ons best dat alles werkt, maar kunnen niet beloven dat de app altijd beschikbaar is.\n• We kunnen deze voorwaarden aanpassen. De nieuwste versie staat altijd hier.'],
  ['Regels van het platform','• Op HosselMusic staat alleen muziek waarvan de artiest toestemming heeft gegeven.\n• Geen leaks, geen gestolen of illegaal gedeelde nummers.\n• Geen haat, discriminatie of bedreigingen in teksten bij nummers of nieuws.\n• Ben je artiest en staat jouw muziek er zonder toestemming op? Laat het weten via Info & support, dan halen we het meteen weg.'],
  ['Cookiebeleid','HosselMusic gebruikt geen cookies voor reclame of tracking. De app bewaart alleen instellingen, profielen en downloads lokaal op je apparaat, zodat alles werkt zoals je het hebt ingesteld.'],
@@ -624,6 +627,26 @@ $('miniBtn').addEventListener('click',()=>setMini(true));
 $('miniExit').addEventListener('click',()=>setMini(false));
 if(!window.hmDesktop?.setMini)$('miniBtn').closest('.row').hidden=true;
 extrasReady=true;applyExtras();
+
+/* ---------- anonieme gebruikersteller ---------- */
+// één seintje per apparaat per dag: alleen een willekeurige apparaatcode en het soort apparaat
+async function pingUsage(){
+  if(offline)return;const today=dayKey(new Date());if(ls.get('hm-ping','')===today)return;
+  const ua=navigator.userAgent;const plat=window.hmDesktop?'pc-app':/iPhone|iPad/.test(ua)?'iPhone':/Android/.test(ua)?'Android':'website';
+  try{const {error}=await sb.from('usage').upsert({device:devId,platform:plat},{onConflict:'device,day',ignoreDuplicates:true});if(!error||/duplicate|conflict/i.test(error.message))ls.set('hm-ping',today)}catch{}
+}
+let usageData=null;
+async function loadUsage(){if(!admin)return;try{const {data,error}=await sb.rpc('usage_stats');usageData=error?{err:1}:data}catch{usageData={err:1}}renderUsage()}
+function renderUsage(){
+  const el=$('usageBox');if(!el)return;
+  if(!usageData){el.innerHTML='<p class="mut">Laden…</p>';return}
+  if(usageData.err){el.innerHTML='<p class="note small">Voer eerst <b>supabase-teller.sql</b> uit in Supabase. Daarna zie je hier hoeveel mensen HosselMusic gebruiken.</p>';return}
+  const u=usageData,pl=u.platforms||[],mx=Math.max(1,...pl.map(x=>x.n)),dd=u.days||[],md=Math.max(1,...dd.map(x=>x.n));
+  el.innerHTML=`<div class="kp"><div><b>${u.today}</b><span class="mut small">vandaag</span></div><div><b>${u.week}</b><span class="mut small">deze week</span></div><div><b>${u.month}</b><span class="mut small">laatste 30 dagen</span></div><div><b>${u.total}</b><span class="mut small">ooit</span></div></div>
+   ${pl.length?'<p class="mut small">Per apparaat (30 dagen)</p>'+pl.map(x=>`<div class="bar"><span class="tt">${esc(x.name||'onbekend')}</span><span class="du">${x.n}</span><div class="tk"><i style="width:${Math.round(x.n/mx*100)}%"></i></div></div>`).join(''):''}
+   ${dd.length>1?`<p class="mut small" style="margin-top:14px">Gebruikers per dag</p><div class="days" style="--n:${dd.length};height:110px">${dd.map(x=>`<div title="${esc(x.day)}: ${x.n}"><i style="height:${Math.round(x.n/md*100)}%"></i><span>${new Date(x.day+'T12:00').getDate()}</span></div>`).join('')}</div>`:''}
+   <p class="mut small">Telt apparaten, niet personen. Iemand met een pc en een telefoon telt dus twee keer. Er worden geen namen of e-mailadressen opgeslagen.</p>`;
+}
 
 /* ---------- artiestpagina, zoeksuggesties, verder luisteren, sneltoetsen ---------- */
 let curArtist=ls.get('hm-artist','');
@@ -769,7 +792,7 @@ function form(h,fields,save){
 }
 
 /* ---------- admin ---------- */
-function setTab(t){for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.tab===t);for(const p of document.querySelectorAll('.pane'))p.classList.toggle('on',p.id==='p-'+t)}
+function setTab(t){if(t==='ov'&&typeof loadUsage==='function')loadUsage();for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.tab===t);for(const p of document.querySelectorAll('.pane'))p.classList.toggle('on',p.id==='p-'+t)}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)setTab(g.dataset.go)});
 const item=(kind,id,title,sub,thumb='')=>`<li>${thumb}<div class="grow"><b>${esc(title)}</b><span class="mut small">${esc(sub)}</span></div><span class="ed"><button data-ed="${kind}" data-id="${esc(id)}">Bewerk</button><button data-rm="${kind}" data-id="${esc(id)}">Verwijder</button></span></li>`;
