@@ -39,13 +39,17 @@ const appLink=()=>{const l=links.find(x=>x.cat==='app');return l?safeUrl(l.url):
 async function loadAll(fill=true){
   try{
     const q=(t,o,a=false)=>sb.from(t).select('*').order(o,{ascending:a});
-    const [a,b,c,d,e,f]=await Promise.all([q('tracks','added'),q('links','created',true),q('news','date'),q('collabs','created',true),q('weeks','date'),sb.from('settings').select('*').eq('id',1).maybeSingle()]);
+    if(navigator.onLine===false)throw new Error('offline');
+    const to=new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),8000));
+    const [a,b,c,d,e,f]=await Promise.race([to,Promise.all([q('tracks','added'),q('links','created',true),q('news','date'),q('collabs','created',true),q('weeks','date'),sb.from('settings').select('*').eq('id',1).maybeSingle()])]);
     for(const r of [a,b,c,d,e,f])if(r.error)throw r.error;
     tracks=a.data;links=b.data;ups=c.data;cos=d.data;weeks=e.data;site=f.data||{};
     offline=false;ls.set('hm-cache',{tracks,links,ups,weeks,site,at:Date.now()});
   }catch(err){offline=true;console.error(err);const c=ls.get('hm-cache',null);if(c){tracks=c.tracks||[];links=c.links||[];ups=c.ups||[];weeks=c.weeks||[];site=c.site||{};toast('Geen internet: je ziet je laatst geladen muziek')}else toast('Geen verbinding met HosselMusic')}
   if(typeof afterLoad==='function')afterLoad();
   loaded=true;if(fill)fillTexts();render();
+  if(typeof resumeLast==='function')resumeLast();
+  if(!offline&&typeof loadArtPics==='function'&&!loadAll._pics){loadAll._pics=1;loadArtPics()}
 }
 const run=async(p,msg='Opgeslagen')=>{const r=await p;if(r&&r.error)throw r.error;await loadAll();if(msg)toast(msg)};
 async function upload(file,folder){
@@ -70,7 +74,7 @@ $('loginF').addEventListener('submit',async e=>{e.preventDefault();
 $('refresh').addEventListener('click',()=>{loadAll();toast('Vernieuwd')});
 
 /* ---------- routing ---------- */
-const views=['home','muziek','playlists','stats','instellingen','profiel','week','info','beheer'];
+const views=['home','muziek','artiest','playlists','stats','instellingen','profiel','week','info','beheer'];
 function route(){
   let v=(location.hash||'#home').slice(1);
   if(!views.includes(v))v='home';
@@ -79,7 +83,8 @@ function route(){
   for(const a of $('nav').querySelectorAll('a'))if(a.getAttribute('href')!=='#'+v)a.removeAttribute('aria-current');else a.setAttribute('aria-current','page');
   window.scrollTo(0,0);
 }
-addEventListener('hashchange',route);
+addEventListener('online',()=>{if(offline)loadAll(false)});
+addEventListener('hashchange',()=>{route();if(location.hash==='#artiest'&&typeof renderArtist==='function')renderArtist()});
 
 /* ---------- rendering ---------- */
 const initial=t=>esc((t.artist||t.title||'H').trim().charAt(0).toUpperCase());
@@ -90,19 +95,39 @@ function row(t,list,pre=''){
   return `<li class="tr${curId()===t.id?' cur':''}" data-id="${esc(t.id)}" data-list="${list}">
     ${canPlay(t)?`<button class="pb" data-act="play" aria-label="${playing?'Pauzeer':'Speel'} ${esc(t.title)}">${playing?'❚❚':'▶'}</button>`:ext(t)?`<a class="pb" href="${esc(ext(t))}" target="_blank" rel="noopener" aria-label="Luister ${esc(t.title)} (opent link)" style="color:inherit;text-decoration:none">↗</a>`:`<span class="pb" style="opacity:.4">♪</span>`}
     ${cover(t)}
-    <div style="min-width:0">${pre}<div class="tt">${t.explicit?'<span class="ex" title="Expliciet">E</span>':''}${esc(t.title)}</div><div class="ta">${esc(t.artist||'Onbekende artiest')}</div></div>
+    <div style="min-width:0">${pre}<div class="tt">${t.explicit?'<span class="ex" title="Expliciet">E</span>':''}${esc(t.title)}</div><div class="ta">${artLinks(t.artist)}</div></div>
     ${t.genre?`<span class="gn">${esc(t.genre)}</span>`:'<span></span>'}
     <div style="display:flex;align-items:center;gap:4px"><span class="du">${t.duration?fmt(t.duration):''}</span><button class="fav${favs.has(t.id)?' on':''}" data-act="fav" aria-label="Favoriet">${favs.has(t.id)?'★':'☆'}</button><button class="fav" data-act="add" aria-label="Toevoegen aan playlist" title="Toevoegen aan playlist">＋</button>${t.audio_path?`<button class="fav${dlSet.has(t.id)?' dl':''}" data-act="dl" aria-label="${dlSet.has(t.id)?'Gedownload':'Downloaden'}" title="${dlSet.has(t.id)?'Gedownload (klik om te verwijderen)':'Downloaden voor offline'}">${dlSet.has(t.id)?'✓':'⤓'}</button>`:''}${list==='pl'?`<button class="mv" data-act="up" aria-label="Omhoog">↑</button><button class="mv" data-act="down" aria-label="Omlaag">↓</button><button class="mv" data-act="out" aria-label="Uit playlist halen">✕</button>`:''}${ext(t)&&canPlay(t)?`<a class="fav" href="${esc(ext(t))}" target="_blank" rel="noopener" aria-label="Open link" style="text-decoration:none;display:grid;place-items:center">↗</a>`:''}</div>
   </li>`;
 }
 const okExpl=t=>!t.explicit||(typeof allowExplicit==='function'?allowExplicit():true);
+const artLinks=a=>{const l=splitArtists(a);return l.length?l.map(x=>`<button type="button" class="al-a" data-artist="${esc(x)}">${esc(x)}</button>`).join(', '):'Onbekende artiest'};
 const vis=()=>((typeof settings!=='undefined'&&settings.offOnly)?tracks.filter(t=>dlSet.has(t.id)):admin?tracks:tracks.filter(t=>canPlay(t)||ext(t))).filter(okExpl);
+/* zoeken: precieze artiest gaat voor, daarna woorden die met je zoekterm beginnen */
+const sNorm=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+function searchScore(t,q){
+  const arts=splitArtists(t.artist).map(sNorm),title=sNorm(t.title);
+  if(arts.includes(q))return 100;
+  if(arts.some(a=>a.startsWith(q)))return 80;
+  if(title===q)return 70;
+  if(arts.some(a=>a.split(' ').some(w=>w.startsWith(q))))return 60;
+  if(title.startsWith(q))return 50;
+  if(q.includes(' ')?title.includes(q):title.split(' ').some(w=>w.startsWith(q)))return 40;
+  return 0;
+}
 function libList(){
-  const q=$('q').value.trim().toLowerCase(),g=$('fg').value,s=$('so').value;
-  let l=vis().filter(t=>(!q||(t.title+' '+(t.artist||'')).toLowerCase().includes(q))&&(!g||t.genre===g));
+  const q=sNorm($('q').value),g=$('fg').value,s=$('so').value;
+  let l=vis().filter(t=>!g||t.genre===g);
   if(s==='fav')l=l.filter(t=>favs.has(t.id));
   const c=(a,b)=>String(a||'').localeCompare(String(b||''),'nl');
   l.sort(s==='az'?(a,b)=>c(a.title,b.title):s==='art'?(a,b)=>c(a.artist,b.artist):(a,b)=>ts(b.added)-ts(a.added));
+  if(q){
+    const sc=new Map(l.map(t=>[t.id,searchScore(t,q)]));
+    const top=Math.max(0,...sc.values());
+    // zoek je precies een artiest, dan alleen zijn/haar nummers
+    l=l.filter(t=>top>=100?sc.get(t.id)>=100:sc.get(t.id)>0);
+    l.sort((a,b)=>sc.get(b.id)-sc.get(a.id));
+  }
   return l;
 }
 function emptyState(msg){
@@ -113,7 +138,7 @@ function emptyState(msg){
 function render(){
   const v=vis();
   $('sN').textContent=v.length;
-  $('sA').textContent=allArtists(v).size;
+  if($('sA'))$('sA').textContent=allArtists(v).size;
   $('sT').textContent=fmt(v.reduce((a,t)=>a+(t.duration||0),0));
   const gs=[...new Set(v.map(t=>t.genre).filter(Boolean))].sort();
   const fg=$('fg'),cur=fg.value;
@@ -138,6 +163,8 @@ function render(){
   renderProfile();
   renderForYou();
   renderMusicPrefs();
+  if(document.getElementById('v-artiest').classList.contains('on'))renderArtist();
+  renderArtSug();
   renderAccount();
   renderKids();
   renderHomeExtra();
@@ -373,7 +400,7 @@ function similar(t){
 
 /* ---------- instellingen ---------- */
 let follows=pget('hm-follow',[]),favGenres=pget('hm-genres',[]);
-const APP_VERSION='1.6.0';
+const APP_VERSION='1.7.1';
 $('setNav').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(!b)return;for(const x of $('setNav').children)x.setAttribute('aria-current',x===b);for(const x of document.querySelectorAll('.sec'))x.classList.toggle('on',x.id==='sec-'+b.dataset.sec);if(b.dataset.sec==='app')renderDevices();if(b.dataset.sec==='off')renderDl()});
 function renderMusicPrefs(){
   const arts=[...allArtists(tracks).values()].sort((a,b)=>a.localeCompare(b,'nl'));
@@ -573,6 +600,67 @@ $('miniBtn').addEventListener('click',()=>setMini(true));
 $('miniExit').addEventListener('click',()=>setMini(false));
 if(!window.hmDesktop?.setMini)$('miniBtn').closest('.row').hidden=true;
 extrasReady=true;applyExtras();
+
+/* ---------- artiestpagina, zoeksuggesties, verder luisteren, sneltoetsen ---------- */
+let curArtist=ls.get('hm-artist','');
+/* artiestfoto's: staan in de opslag als artists/<naam>.jpg */
+let artPics=ls.get('hm-artpics',{});
+const artSlug=n=>sNorm(n).replace(/ /g,'-')||'x';
+async function loadArtPics(){try{const {data,error}=await sb.storage.from('media').list('artists',{limit:1000});if(error)return;const m={};for(const f of data||[])if(f.name&&f.name.endsWith('.jpg'))m[f.name.slice(0,-4)]=f.updated_at||f.created_at||'1';artPics=m;ls.set('hm-artpics',m);render()}catch{}}
+const artPic=n=>{const v=artPics[artSlug(n)];return v&&!settings.save?media('artists/'+artSlug(n)+'.jpg')+'?v='+encodeURIComponent(v):''};
+const bigShrink=(f,sz=512)=>new Promise((res,rej)=>{const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=sz;const x=c.getContext('2d');const m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,sz,sz);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(),'image/jpeg',.88)};im.onerror=rej;im.src=u});
+async function setArtPic(name,file){
+  try{toast('Foto uploaden…');const b=await bigShrink(file);const {error}=await sb.storage.from('media').upload('artists/'+artSlug(name)+'.jpg',b,{contentType:'image/jpeg',upsert:true});if(error)throw error;await loadArtPics();toast('Foto van '+name+' opgeslagen')}catch(e){console.error(e);toast('Foto uploaden lukte niet')}
+}
+async function rmArtPic(name){await sb.storage.from('media').remove(['artists/'+artSlug(name)+'.jpg']).catch(()=>{});await loadArtPics();toast('Foto verwijderd')}
+const artTracks=name=>{const k=sNorm(name);return vis().filter(t=>splitArtists(t.artist).some(a=>sNorm(a)===k)).sort((a,b)=>ts(b.added)-ts(a.added))};
+function openArtist(name){curArtist=name;ls.set('hm-artist',name);if(location.hash!=='#artiest')location.hash='#artiest';else{route()}renderArtist();window.scrollTo(0,0)}
+function renderArtist(){
+  if(!curArtist){$('artHead').innerHTML='';$('artList').innerHTML='';return}
+  const l=artTracks(curArtist);const cov=l.find(t=>t.cover_path);
+  const fol=follows.some(f=>sNorm(f)===sNorm(curArtist));
+  const n=Object.entries(plays).filter(([id])=>l.some(t=>t.id===id)).reduce((a,[,v])=>a+v,0);
+  const ap=artPic(curArtist);
+  $('artHead').innerHTML=`<div class="big">${ap?`<img src="${esc(ap)}" alt="">`:cov&&!settings.save?`<img src="${esc(media(cov.cover_path))}" alt="">`:esc(curArtist.charAt(0).toUpperCase())}</div><div style="flex:1;min-width:0"><p class="mut" style="margin:0">Artiest</p><h2>${esc(curArtist)}</h2><p class="mut">${l.length} nummer${l.length===1?'':'s'}${n?` · jij luisterde ${n}×`:''}</p><div class="cta"><button class="btn" data-artplay ${l.some(canPlay)?'':'disabled'}>▶ Afspelen</button><button class="btn ghost" data-artshuf ${l.some(canPlay)?'':'disabled'}>Shuffle</button><button class="btn ghost" data-follow="${esc(curArtist)}" aria-pressed="${fol}">${fol?'✓ Volgend':'+ Volgen'}</button>${admin?`<label class="btn ghost sm" style="cursor:pointer">${ap?'Foto wijzigen':'+ Profielfoto'}<input type="file" accept="image/*" id="artPicIn" hidden></label>${ap?'<button class="btn ghost sm" id="artPicRm">Foto weg</button>':''}`:''}</div></div>`;
+  const pin=$('artPicIn');if(pin)pin.addEventListener('change',()=>{const f=pin.files[0];if(f)setArtPic(curArtist,f)});
+  const prm=$('artPicRm');if(prm)prm.addEventListener('click',()=>rmArtPic(curArtist));
+  $('artList').innerHTML=l.length?l.map(t=>row(t,'art')).join(''):'<div class="empty"><h3>Geen nummers gevonden</h3></div>';
+}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-artist]');if(a){e.stopPropagation();openArtist(a.dataset.artist);return}
+  if(e.target.closest('[data-artplay]'))playList(artTracks(curArtist).filter(canPlay),0);
+  if(e.target.closest('[data-artshuf]')){const o=shuffle;shuffle=true;playList(artTracks(curArtist).filter(canPlay),0);shuffle=o}
+},true);
+function renderArtSug(){
+  const q=sNorm($('q').value);if(!q){$('artSug').innerHTML='';return}
+  const m=[...allArtists(vis()).values()].filter(a=>{const k=sNorm(a);return k===q||k.startsWith(q)||k.split(' ').some(w=>w.startsWith(q))}).sort((a,b)=>(sNorm(a)===q?-1:0)-(sNorm(b)===q?-1:0)||a.localeCompare(b,'nl')).slice(0,8);
+  $('artSug').innerHTML=m.length?'<span class="mut small" style="align-self:center">Artiesten:</span>'+m.map(a=>{const ap=artPic(a);return `<button class="chip" data-artist="${esc(a)}" style="display:inline-flex;align-items:center;gap:8px">${ap?`<img src="${esc(ap)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover;margin-left:-6px">`:''}${esc(a)} →</button>`}).join(''):'';
+}
+$('q').addEventListener('input',renderArtSug);
+/* zoeken vanaf elke pagina */
+const goSearch=()=>{if(location.hash!=='#muziek')location.hash='#muziek';setTimeout(()=>{$('q').focus();$('q').select()},60)};
+$('srchBtn').addEventListener('click',goSearch);
+/* verder luisteren waar je was */
+let lastSave=0,resumed=false;
+au.addEventListener('timeupdate',()=>{const t=queue[qi];if(!t||Date.now()-lastSave<4000)return;lastSave=Date.now();pset('hm-last',{id:t.id,pos:Math.floor(au.currentTime),q:queue.map(x=>x.id).slice(0,200),qi})});
+function resumeLast(){
+  if(resumed||queue.length)return;const L=pget('hm-last',null);if(!L)return;
+  const q=(L.q||[L.id]).map(id=>tracks.find(t=>t.id===id)).filter(t=>t&&canPlay(t));const i=q.findIndex(t=>t.id===L.id);if(i<0)return;
+  resumed=true;queue=q;qi=i;const t=q[i];
+  $('pT').textContent=t.title;$('pA').textContent=(t.artist||'')+' · verder luisteren';
+  $('pCv').outerHTML=t.cover_path&&!settings.save?`<img class="cv" id="pCv" src="${esc(media(t.cover_path))}" alt="">`:`<div class="cv" id="pCv">${initial(t)}</div>`;
+  const go=async()=>{au.removeEventListener('play',go0);};const go0=()=>{};
+  (async()=>{let b=null;if(dlSet.has(t.id)){try{b=await idb.get(t.id)}catch{}}au.src=b?URL.createObjectURL(b):media(t.audio_path);au.preload='metadata';au.addEventListener('loadedmetadata',()=>{try{au.currentTime=Math.max(0,(L.pos||0)-2)}catch{}},{once:true})})();
+  render();
+}
+/* sneltoetsen */
+addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,textarea,select'))return;
+  if(e.key==='/'||(e.ctrlKey&&e.key.toLowerCase()==='f')){e.preventDefault();goSearch()}
+  else if(e.key==='?'){ask('Sneltoetsen','<div class="qa">'+[['Spatie','Afspelen / pauze'],['Shift + →','Volgende nummer'],['Shift + ←','Vorige nummer'],['/ of Ctrl + F','Zoeken'],['L','Favoriet aan/uit voor dit nummer'],['M','Geluid aan/uit'],['Esc','Scherm sluiten']].map(([k,v])=>`<div><span class="kbd">${k}</span> &nbsp;${v}</div>`).join('')+'</div>',null)}
+  else if(e.key.toLowerCase()==='m'&&!e.ctrlKey){$('bMu').click()}
+  else if(e.key.toLowerCase()==='l'&&!e.ctrlKey){const t=queue[qi];if(t){favs.has(t.id)?favs.delete(t.id):favs.add(t.id);pset('hm-fav',[...favs]);toast(favs.has(t.id)?'Toegevoegd aan favorieten':'Uit favorieten');render()}}
+});
 
 /* ---------- player ---------- */
 const listFor=k=>(k==='recent'?recent.map(id=>tracks.find(t=>t.id===id)).filter(Boolean).slice(0,5):k==='pl'?plTracks(curPl()):k==='favpl'?plTracks({tracks:[...favs]}):k==='new'?[...vis()].sort((a,b)=>ts(b.added)-ts(a.added)).slice(0,5):k==='arc'?weeks.map(w=>tracks.find(t=>t.id===w.track)).filter(Boolean):libList()).filter(canPlay);
