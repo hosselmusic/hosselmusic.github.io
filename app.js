@@ -15,7 +15,7 @@ const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 const dstr=d=>new Date(ts(d)).toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'});
 const DEFAULT_FAQ=[{q:'Hoe krijg ik nieuwe nummers?',a:'Die verschijnen vanzelf als je de app opent. Klik onderaan op Vernieuwen als je net iets nieuws verwacht.'},{q:'Kan ik mijn eigen nummer insturen?',a:'Ja, als je de artiest bent of toestemming hebt. Stuur het via support, dan zetten wij het erop.'}];
 
-let admin=false,loaded=false,offline=false;
+let admin=false,loggedIn=false,loaded=false,offline=false;
 let tracks=[],links=[],ups=[],cos=[],weeks=[],site={};
 let profiles=ls.get('hm-profiles',null)||[{id:'p1',name:'Ik',photo:null,color:'#ffcf3d'}];
 let prof=ls.get('hm-prof','p1');if(!profiles.some(p=>p.id===prof))prof=profiles[0].id;
@@ -62,15 +62,38 @@ async function upload(file,folder){
 const rmMedia=(...p)=>{const l=p.filter(Boolean);if(l.length)sb.storage.from('media').remove(l).catch(()=>{})};
 
 /* ---------- auth ---------- */
-function setAdmin(on){const was=admin;admin=on;document.body.classList.toggle('admin',on);$('loginBtn').textContent=on?'Uitloggen':'Inloggen';route();render();if(on&&!was){setTimeout(()=>{pullSync();registerDevice().then(()=>{if(document.getElementById('sec-app').classList.contains('on'))renderDevices()})},300)}}
-sb.auth.getSession().then(({data})=>setAdmin(!!data.session));
-sb.auth.onAuthStateChange((_e,s)=>setAdmin(!!s));
-$('loginBtn').addEventListener('click',async()=>{if(admin){await sb.auth.signOut();toast('Uitgelogd');location.hash='#home'}else{$('lgErr').hidden=true;$('login').showModal()}});
+async function checkAdmin(){
+  try{const {data,error}=await sb.rpc('is_admin');
+    if(error){return /PGRST202|function|not find/i.test((error.code||'')+' '+(error.message||''))} // oude opzet: alleen jij had een account
+    return data===true}catch{return false}
+}
+async function setAuth(session){
+  const was=loggedIn;loggedIn=!!session;admin=loggedIn?await checkAdmin():false;
+  document.body.classList.toggle('admin',admin);document.body.classList.toggle('user',loggedIn);
+  $('loginBtn').textContent=loggedIn?'Uitloggen':'Inloggen';route();render();
+  if(loggedIn&&!was){setTimeout(()=>{pullSync();registerDevice().then(()=>{if(document.getElementById('sec-app').classList.contains('on'))renderDevices()})},300)}
+}
+sb.auth.getSession().then(({data})=>setAuth(data.session));
+sb.auth.onAuthStateChange((_e,s)=>{setTimeout(()=>setAuth(s),0)});
+let lgMode='in';
+function setLgMode(m){lgMode=m;$('lgTitle').textContent=m==='up'?'Account maken':'Inloggen';$('lgNameRow').hidden=m!=='up';$('lgSub').textContent=m==='up'?'Met een account heb je op je pc en je telefoon dezelfde playlists, favorieten en profiel.':'Log in met je HosselMusic-account.';$('lgGo').textContent=m==='up'?'Account maken':'Inloggen';$('lgSwitch').innerHTML=m==='up'?'Heb je al een account? <b>Inloggen</b>':'Nog geen account? <b>Account maken</b>';$('lgP').autocomplete=m==='up'?'new-password':'current-password';$('lgErr').hidden=true}
+$('lgSwitch').addEventListener('click',()=>setLgMode(lgMode==='up'?'in':'up'));
+$('lgForgot').addEventListener('click',async()=>{const em=$('lgE').value.trim();if(!em){$('lgErr').hidden=false;$('lgErr').textContent='Vul eerst je e-mailadres in.';return}const {error}=await sb.auth.resetPasswordForEmail(em);$('lgErr').hidden=false;$('lgErr').textContent=error?'Dat lukte niet: '+error.message:'Check je mail voor een link om een nieuw wachtwoord te kiezen.'});
+$('loginBtn').addEventListener('click',async()=>{if(loggedIn){await sb.auth.signOut();toast('Uitgelogd');location.hash='#home'}else{setLgMode('in');$('login').showModal()}});
 $('lgX').addEventListener('click',()=>$('login').close());
 $('loginF').addEventListener('submit',async e=>{e.preventDefault();
-  const {error}=await sb.auth.signInWithPassword({email:$('lgE').value.trim(),password:$('lgP').value});
-  if(error){$('lgErr').hidden=false;$('lgErr').textContent='Inloggen lukte niet. Klopt je e-mail en wachtwoord?';return}
-  $('lgP').value='';$('login').close();toast('Ingelogd');location.hash='#beheer'});
+  const email=$('lgE').value.trim(),password=$('lgP').value;
+  if(lgMode==='up'){
+    const name=$('lgN').value.trim();if(password.length<8){$('lgErr').hidden=false;$('lgErr').textContent='Kies een wachtwoord van minstens 8 tekens.';return}
+    const {data,error}=await sb.auth.signUp({email,password});
+    if(error){$('lgErr').hidden=false;$('lgErr').textContent=/registered|exists/i.test(error.message)?'Er is al een account met dit e-mailadres. Log in.':/signup.*disabled|not allowed/i.test(error.message)?'Account maken staat nu uit.':'Account maken lukte niet: '+error.message;return}
+    if(name){const p=profiles.find(x=>x.id==='p1')||profiles[0];p.name=name;saveProfiles()}
+    $('lgP').value='';
+    if(!data.session){$('lgErr').hidden=false;$('lgErr').textContent='Bijna klaar! Check je mail en klik op de link om je account te bevestigen. Log daarna in.';setLgMode('in');$('lgErr').hidden=false;$('lgErr').textContent='Check je mail en klik op de bevestigingslink. Log daarna hier in.';return}
+    $('login').close();toast('Welkom bij HosselMusic'+(name?', '+name:'')+'!');return}
+  const {error}=await sb.auth.signInWithPassword({email,password});
+  if(error){$('lgErr').hidden=false;$('lgErr').textContent=/confirm/i.test(error.message)?'Bevestig eerst je e-mailadres via de link in je mail.':'Inloggen lukte niet. Klopt je e-mail en wachtwoord?';return}
+  $('lgP').value='';$('login').close();toast('Ingelogd');setTimeout(()=>{if(admin)location.hash='#beheer'},600)});
 $('refresh').addEventListener('click',()=>{loadAll();toast('Vernieuwd')});
 
 /* ---------- routing ---------- */
@@ -400,7 +423,7 @@ function similar(t){
 
 /* ---------- instellingen ---------- */
 let follows=pget('hm-follow',[]),favGenres=pget('hm-genres',[]);
-const APP_VERSION='1.7.1';
+const APP_VERSION='1.8.0';
 $('setNav').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(!b)return;for(const x of $('setNav').children)x.setAttribute('aria-current',x===b);for(const x of document.querySelectorAll('.sec'))x.classList.toggle('on',x.id==='sec-'+b.dataset.sec);if(b.dataset.sec==='app')renderDevices();if(b.dataset.sec==='off')renderDl()});
 function renderMusicPrefs(){
   const arts=[...allArtists(tracks).values()].sort((a,b)=>a.localeCompare(b,'nl'));
@@ -431,7 +454,7 @@ const devIcon=pl=>/iPhone|Android/.test(pl)?'📱':'💻';
 let devId=ls.get('hm-device',null);if(!devId){devId='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);ls.set('hm-device',devId)}
 let myDevices=[];
 async function registerDevice(){
-  if(!admin)return;
+  if(!loggedIn)return;
   try{const {error}=await sb.from('devices').upsert({id:devId,name:devPlatform(),platform:devPlatform(),version:APP_VERSION,last_seen:new Date().toISOString()});if(error)throw error;
     const r=await sb.from('devices').select('*').order('last_seen',{ascending:false});if(!r.error)myDevices=r.data||[]}catch(e){myDevices=null}
 }
@@ -439,24 +462,24 @@ function ago(d){const m=Math.round((Date.now()-ts(d))/60000);return m<2?'nu acti
 function renderDevices(){
   const here=devPlatform();
   let h='';
-  if(admin&&myDevices&&myDevices.length){
+  if(loggedIn&&myDevices&&myDevices.length){
     h+=`<p class="mut">Apparaten waarop je met je account bent ingelogd:</p>`+myDevices.map(d=>`<div class="dev"><span class="di">${devIcon(d.platform)}</span><div style="flex:1;min-width:0"><b>${esc(d.platform||'Apparaat')}${d.id===devId?' · dit apparaat':''}</b><br><span class="mut small">HosselMusic ${esc(d.version||'')} · ${ago(d.last_seen)}</span></div>${d.id===devId?'<span class="off">Actief</span>':`<button class="btn ghost sm" data-devrm="${esc(d.id)}">Verwijderen</button>`}</div>`).join('');
   }else{
     h+=`<div class="dev"><span class="di">${devIcon(here)}</span><div style="flex:1"><b>${T('thisDevice')} · ${esc(here)}</b><br><span class="mut small">HosselMusic ${APP_VERSION} · ${profiles.length} ${T('profiles')} · ${dlSet.size} ${T('songsDl')}</span></div><span class="off">${T('active')}</span></div>`;
-    if(admin&&myDevices===null)h+=`<p class="note small">Voer eerst de extra SQL-regels voor apparaten uit in Supabase.</p>`;
+    if(loggedIn&&myDevices===null)h+=`<p class="note small">Voer eerst de extra SQL-regels voor apparaten uit in Supabase.</p>`;
   }
   h+=`<div class="card" style="margin-top:14px"><h4 style="margin-top:0">HosselMusic op andere apparaten</h4><p class="mut small" style="margin:0">📱 Telefoon: open <b>hosselmusic.github.io</b>. Op iPhone in Safari: Delen → Zet op beginscherm. Op Android in Chrome: ⋮ → Toevoegen aan startscherm.<br>💻 Pc: download de app via de knop op de site.</p></div>`;
-  h+=`<p class="mut small">${admin?'Je profiel, playlists, favorieten en gevolgde artiesten zijn gelijk op al je apparaten. Downloads en stats blijven per apparaat.':T('devNote')}</p>`;
+  h+=`<p class="mut small">${loggedIn?'Je profiel, playlists, favorieten en gevolgde artiesten zijn gelijk op al je apparaten. Downloads en stats blijven per apparaat.':T('devNote')}</p>`;
   $('devBody').innerHTML=h;
 }
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-devrm]');if(!b)return;await sb.from('devices').delete().eq('id',b.dataset.devrm);myDevices=(myDevices||[]).filter(d=>d.id!==b.dataset.devrm);renderDevices();toast('Apparaat verwijderd')});
 /* account-sync: profiel + playlists + favorieten + gevolgde artiesten gelijk op al je apparaten */
 let syncTimer=null,syncing=false;
 const syncPayload=()=>{const p=profiles.find(x=>x.id==='p1')||profiles[0];return {profile:{name:p.name,photo:p.photo,color:p.color},fav:ls.get('hm-fav',[]),pl:ls.get('hm-pl',[]),follow:ls.get('hm-follow',[]),genres:ls.get('hm-genres',[])}};
-function queueSync(){if(!admin||syncing)return;clearTimeout(syncTimer);syncTimer=setTimeout(pushSync,1500)}
+function queueSync(){if(!loggedIn||syncing)return;clearTimeout(syncTimer);syncTimer=setTimeout(pushSync,1500)}
 async function pushSync(){try{const at=new Date().toISOString();const {error}=await sb.from('user_data').upsert({data:syncPayload(),updated:at});if(!error)ls.set('hm-sync-at',at)}catch{}}
 async function pullSync(){
-  if(!admin)return;
+  if(!loggedIn)return;
   try{const {data,error}=await sb.from('user_data').select('*').maybeSingle();if(error)return;
     const local=ls.get('hm-sync-at',null);
     if(data&&data.data&&(!local||ts(data.updated)>ts(local))){
@@ -471,7 +494,7 @@ async function pullSync(){
 }
 const INFO=[
  ['Versie en wat is nieuw',`HosselMusic ${APP_VERSION}\n\nNieuw in deze versie:\n• Instellingen met meldingen, taal, muziek en artiesten, apparaten en offline luisteren\n• Nummers downloaden voor offline luisteren, ook in het vliegtuig\n• Artiesten volgen en een rij "Voor jou" op de homepage\n• Automatisch doorspelen met vergelijkbare nummers\n• Luisterstats per dag, top artiesten en genres\n• Profielen met profielfoto\n• Vrienden uitnodigen\n• Blijft spelen via het icoontje rechtsonder`],
- ['Privacybeleid','HosselMusic verzamelt zo weinig mogelijk.\n\n• Je profielen, playlists, favorieten, stats en downloads staan op je eigen apparaat. Alleen als je bent ingelogd, worden je profiel, playlists, favorieten en gevolgde artiesten ook bij je account bewaard, zodat ze op al je apparaten gelijk zijn.\n• Om muziek te laden maakt de app verbinding met onze opslag (Supabase, servers in de EU). Daarbij wordt zoals bij elke website je IP-adres verwerkt.\n• We verkopen geen gegevens en tonen geen reclame.\n• Je kunt alles wissen door je profiel te verwijderen of de app te verwijderen.\n\nVragen? Neem contact op via Info & support.'],
+ ['Privacybeleid','HosselMusic verzamelt zo weinig mogelijk.\n\n• Je profielen, playlists, favorieten, stats en downloads staan op je eigen apparaat. Heb je een account, dan worden je e-mailadres, profiel, playlists, favorieten, gevolgde artiesten en een lijst van je apparaten bij je account bewaard, zodat alles op al je apparaten gelijk is. Alleen jij kunt die gegevens zien. Wil je je account laten verwijderen? Neem contact op via Info & support.\n• Om muziek te laden maakt de app verbinding met onze opslag (Supabase, servers in de EU). Daarbij wordt zoals bij elke website je IP-adres verwerkt.\n• We verkopen geen gegevens en tonen geen reclame.\n• Je kunt alles wissen door je profiel te verwijderen of de app te verwijderen.\n\nVragen? Neem contact op via Info & support.'],
  ['Gebruiksvoorwaarden','• HosselMusic is gratis en bedoeld voor persoonlijk gebruik.\n• Je mag de app delen met vrienden, maar niet aanpassen of als je eigen app uitgeven.\n• Muziek in HosselMusic mag je niet doorverkopen of zelf openbaar verspreiden.\n• We doen ons best dat alles werkt, maar kunnen niet beloven dat de app altijd beschikbaar is.\n• We kunnen deze voorwaarden aanpassen. De nieuwste versie staat altijd hier.'],
  ['Regels van het platform','• Op HosselMusic staat alleen muziek waarvan de artiest toestemming heeft gegeven.\n• Geen leaks, geen gestolen of illegaal gedeelde nummers.\n• Geen haat, discriminatie of bedreigingen in teksten bij nummers of nieuws.\n• Ben je artiest en staat jouw muziek er zonder toestemming op? Laat het weten via Info & support, dan halen we het meteen weg.'],
  ['Cookiebeleid','HosselMusic gebruikt geen cookies voor reclame of tracking. De app bewaart alleen instellingen, profielen en downloads lokaal op je apparaat, zodat alles werkt zoals je het hebt ingesteld.'],
@@ -528,9 +551,10 @@ function needPin(then){const p=curProf();if(!p.kid||!p.pin||pinOk){then();return
 function renderAccount(){
   const p=curProf();
   $('accBody').innerHTML=`<div class="dev"><span class="pa" style="width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:22px;color:var(--accInk);overflow:hidden;background:${esc(p.color)}">${avatar(p)}</span><div style="flex:1;min-width:0"><b>${esc(p.name)}</b><br><span class="mut small">Gebruikersnaam van dit profiel</span></div><button class="btn ghost sm" id="accEdit">Wijzigen</button></div>
-   <p class="mut small">Je gebruikersnaam, profielfoto en kleur pas je hier aan. Luisteraars hebben geen e-mailadres nodig: alles staat op dit apparaat.</p>
-   ${admin?`<div class="card" style="margin-top:16px"><h4 style="margin-top:0">Beheerdersaccount</h4><p class="mut small">Ingelogd als <b id="accMail">…</b></p><form class="f" id="accF"><label>Nieuw e-mailadres<input id="accE" type="email" autocomplete="email"></label><label>Nieuw wachtwoord<input id="accP" type="password" autocomplete="new-password" minlength="8"></label><button class="btn">Opslaan</button></form><p class="mut small">Bij een nieuw e-mailadres stuurt Supabase eerst een bevestigingsmail.</p></div>`:''}`;
-  if(admin){sb.auth.getUser().then(({data})=>{const e=$('accMail');if(e)e.textContent=data.user?.email||''});
+   <p class="mut small">${loggedIn?'Je gebruikersnaam, profielfoto en kleur zijn gelijk op al je apparaten.':'Je gebruikersnaam, profielfoto en kleur pas je hier aan. Zonder account staat alles alleen op dit apparaat.'}</p>${loggedIn?'':'<div class="card" style="margin-top:16px"><h4 style="margin-top:0">Account maken</h4><p class="mut small">Met een gratis account heb je op je pc en je telefoon dezelfde playlists, favorieten en profiel, net als bij Spotify.</p><button class="btn" id="accSignup">Account maken of inloggen</button></div>'}
+   ${loggedIn?`<div class="card" style="margin-top:16px"><h4 style="margin-top:0">${admin?'Beheerdersaccount':'Je account'}</h4><p class="mut small">Ingelogd als <b id="accMail">…</b></p><form class="f" id="accF"><label>Nieuw e-mailadres<input id="accE" type="email" autocomplete="email"></label><label>Nieuw wachtwoord<input id="accP" type="password" autocomplete="new-password" minlength="8"></label><button class="btn">Opslaan</button></form><p class="mut small">Bij een nieuw e-mailadres stuurt Supabase eerst een bevestigingsmail.</p></div>`:''}`;
+  {const su=$('accSignup');if(su)su.addEventListener('click',()=>{setLgMode('up');$('login').showModal()})}
+  if(loggedIn){sb.auth.getUser().then(({data})=>{const e=$('accMail');if(e)e.textContent=data.user?.email||''});
     $('accF').addEventListener('submit',async e=>{e.preventDefault();const upd={};const em=$('accE').value.trim(),pw=$('accP').value;if(em)upd.email=em;if(pw)upd.password=pw;if(!em&&!pw)return;const {error}=await sb.auth.updateUser(upd);$('accP').value='';if(error){toast('Wijzigen lukte niet: '+error.message)}else toast(em?'Check je mail om het nieuwe adres te bevestigen':'Wachtwoord gewijzigd')})}
 }
 function renderKids(){
