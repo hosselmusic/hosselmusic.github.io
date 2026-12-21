@@ -38,7 +38,7 @@ const appLink=()=>{const l=links.find(x=>x.cat==='app');return l?safeUrl(l.url):
 /* ---------- data ---------- */
 async function loadAll(fill=true){
   try{
-    const q=(t,o,a=false)=>sb.from(t).select('*').order(o,{ascending:a});
+    const q=(t,o,a=false)=>sb.from(t).select(t==='tracks'&&!admin?'id,title,artist,genre,url,audio_path,cover_path,duration,added,explicit':'*').order(o,{ascending:a});
     if(navigator.onLine===false)throw new Error('offline');
     const to=new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),8000));
     const [a,b,c,d,e,f]=await Promise.race([to,Promise.all([q('tracks','added'),q('links','created',true),q('news','date'),q('collabs','created',true),q('weeks','date'),sb.from('settings').select('*').eq('id',1).maybeSingle()])]);
@@ -71,9 +71,10 @@ async function checkAdmin(){
 async function setAuth(session){
   const was=loggedIn;loggedIn=!!session;admin=loggedIn?await checkAdmin():false;
   document.body.classList.toggle('admin',admin);document.body.classList.toggle('user',loggedIn);
+  document.body.classList.toggle('gated',!loggedIn);$('gateWait').hidden=true;if(!loggedIn){au.pause()}
   $('loginBtn').textContent=loggedIn?'Uitloggen':'Inloggen';route();render();
   if(admin)setTimeout(()=>loadUsage(),400);
-  if(loggedIn&&!was){setTimeout(()=>{pullSync();registerDevice().then(()=>{if(document.getElementById('sec-app').classList.contains('on'))renderDevices()})},300)}
+  if(loggedIn&&!was){loadAll(false);setTimeout(()=>{pullSync();registerDevice().then(()=>{if(document.getElementById('sec-app').classList.contains('on'))renderDevices()})},300)}
 }
 sb.auth.getSession().then(({data})=>setAuth(data.session));
 sb.auth.onAuthStateChange((_e,s)=>{setTimeout(()=>setAuth(s),0)});
@@ -83,6 +84,8 @@ $('lgSwitch').addEventListener('click',()=>setLgMode(lgMode==='up'?'in':'up'));
 $('lgForgot').addEventListener('click',async()=>{const em=$('lgE').value.trim();if(!em){$('lgErr').hidden=false;$('lgErr').textContent='Vul eerst je e-mailadres in.';return}const {error}=await sb.auth.resetPasswordForEmail(em);$('lgErr').hidden=false;$('lgErr').textContent=error?'Dat lukte niet: '+error.message:'Check je mail voor een link om een nieuw wachtwoord te kiezen.'});
 $('loginBtn').addEventListener('click',async()=>{if(loggedIn){await sb.auth.signOut();toast('Uitgelogd');location.hash='#home'}else{setLgMode('in');$('login').showModal()}});
 $('lgX').addEventListener('click',()=>$('login').close());
+$('gateUp').addEventListener('click',()=>{setLgMode('up');$('login').showModal()});
+$('gateIn').addEventListener('click',()=>{setLgMode('in');$('login').showModal()});
 $('loginF').addEventListener('submit',async e=>{e.preventDefault();
   const email=$('lgE').value.trim(),password=$('lgP').value;
   if(lgMode==='up'){
@@ -160,7 +163,8 @@ function emptyState(msg){
   if(offline)return `<div class="empty"><h3>Geen verbinding</h3><p class="mut">Check je internet en klik onderaan op Vernieuwen.</p></div>`;
   return `<div class="empty"><h3>${msg}</h3>${admin?'<p class="mut">Ga naar Beheer om je eerste mp3\'s toe te voegen.</p><a class="btn" href="#beheer">Naar beheer</a>':'<p class="mut">Kom snel terug, er komt muziek aan.</p>'}</div>`;
 }
-function render(){
+let _rq=false;function render(){if(_rq)return;_rq=true;Promise.resolve().then(()=>{_rq=false;renderNow()})}
+function renderNow(){
   const v=vis();
   $('sN').textContent=v.length;
   if($('sA'))$('sA').textContent=allArtists(v).size;
@@ -426,7 +430,7 @@ function similar(t){
 
 /* ---------- instellingen ---------- */
 let follows=pget('hm-follow',[]),favGenres=pget('hm-genres',[]);
-const APP_VERSION='1.8.1';
+const APP_VERSION='1.9.0';
 $('setNav').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(!b)return;for(const x of $('setNav').children)x.setAttribute('aria-current',x===b);for(const x of document.querySelectorAll('.sec'))x.classList.toggle('on',x.id==='sec-'+b.dataset.sec);if(b.dataset.sec==='app')renderDevices();if(b.dataset.sec==='off')renderDl()});
 function renderMusicPrefs(){
   const arts=[...allArtists(tracks).values()].sort((a,b)=>a.localeCompare(b,'nl'));
@@ -729,11 +733,16 @@ function load(i){
   if(!$('np').hidden)renderNp();if(!$('qp').hidden)renderQ();
   render();
 }
+function updatePlaying(){
+  const id=curId(),on=!au.paused;
+  for(const li of document.querySelectorAll('.tr')){const me=li.dataset.id===id;li.classList.toggle('cur',me);const b=li.querySelector('.pb[data-act=play]');if(b)b.textContent=me&&on?'❚❚':'▶'}
+  for(const b of document.querySelectorAll('.rcc')){const pp=b.querySelector('.pp');if(pp)pp.textContent=(b.dataset.rc===id||b.dataset.fy===id)&&on?'❚❚':'▶'}
+}
 function toggle(){if(!au.src){playList(libList().filter(canPlay),0);return}au.paused?au.play().catch(()=>{}):au.pause()}
 function next(auto){if(!queue.length)return;if(qi+1<queue.length)load(qi+1);else if(auto&&!repeat&&settings.autoplay){const t=similar(queue[qi]);if(t){queue.push(t);load(qi+1)}}else if(repeat||!auto)load(0)}
 function prev(){if(au.currentTime>3){au.currentTime=0;return}if(qi>0)load(qi-1)}
-au.addEventListener('play',()=>{document.body.classList.add('playing');$('icPl').innerHTML='<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';$('bPl').setAttribute('aria-label','Pauzeer');render();if(!$('np').hidden)renderNp();window.hmDesktop?.setPlaying(true)});
-au.addEventListener('pause',()=>{document.body.classList.remove('playing');$('icPl').innerHTML='<path d="M7 4v16l13-8z"/>';$('bPl').setAttribute('aria-label','Afspelen');render();if(!$('np').hidden)renderNp();window.hmDesktop?.setPlaying(false)});
+au.addEventListener('play',()=>{document.body.classList.add('playing');$('icPl').innerHTML='<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';$('bPl').setAttribute('aria-label','Pauzeer');updatePlaying();if(!$('np').hidden)renderNp();window.hmDesktop?.setPlaying(true)});
+au.addEventListener('pause',()=>{document.body.classList.remove('playing');$('icPl').innerHTML='<path d="M7 4v16l13-8z"/>';$('bPl').setAttribute('aria-label','Afspelen');updatePlaying();if(!$('np').hidden)renderNp();window.hmDesktop?.setPlaying(false)});
 au.addEventListener('ended',()=>{if(sleepEnd){sleepEnd=false;$('bSl').classList.remove('timer');toast('Slaaptimer: welterusten');return}next(true)});
 let seeking=false;
 au.addEventListener('timeupdate',()=>{if(!seeking&&au.duration)$('sk').value=au.currentTime/au.duration*1000;$('tC').textContent=fmt(au.currentTime)});
@@ -844,13 +853,15 @@ let fpCtx=null;
 async function fingerprint(f){
   // energieverloop in stukjes van 100 ms over de eerste 90 seconden, als korte tekst
   fpCtx=fpCtx||new (window.AudioContext||window.webkitAudioContext)();
-  const buf=await fpCtx.decodeAudioData(await f.arrayBuffer());
+  const fullDur=await durOf(f);
+  const part=f.size>4e6?f.slice(0,4e6,f.type||'audio/mpeg'):f; // alleen het begin decoderen: veel sneller
+  const buf=await fpCtx.decodeAudioData(await part.arrayBuffer());
   const sr=buf.sampleRate,frame=Math.floor(sr*.1),n=Math.min(900,Math.floor(buf.length/frame));
   const ch=[];for(let c=0;c<buf.numberOfChannels;c++)ch.push(buf.getChannelData(c));
   const env=new Float32Array(n);
   for(let i=0;i<n;i++){let s=0;const o=i*frame;for(let k=0;k<frame;k+=4){let v=0;for(const d of ch)v+=d[o+k];s+=v*v}env[i]=Math.sqrt(s/(frame/4))}
   let mx=0;for(const v of env)mx=Math.max(mx,v);
-  return Array.from(env,v=>String.fromCharCode(48+Math.round(mx?v/mx*63:0))).join('')+'~'+Math.round(buf.duration);
+  return Array.from(env,v=>String.fromCharCode(48+Math.round(mx?v/mx*63:0))).join('')+'~'+Math.round(fullDur||buf.duration);
 }
 const fpParse=s=>{if(!s)return null;const [e,d]=s.split('~');return {e:Array.from(e,c=>c.charCodeAt(0)-48),d:+d||0}};
 function fpSimilar(a,b){
@@ -899,24 +910,27 @@ async function addFiles(files){
   await loadAll();
 }
 /* bestaande nummers scannen: vingerafdrukken maken en dubbele tonen */
-async function scanExisting(){
+async function scanExisting(all){
   if(!admin)return;if(!await hasDupCols()){toast('Voer eerst de extra SQL-regel uit in Supabase');return}
-  const todo=tracks.filter(t=>t.audio_path&&(!t.hash||!t.fp));let done=0;
-  toast(todo.length?`Scannen: ${todo.length} nummers…`:'Alles is al gescand');
-  for(const t of todo){
-    try{const r=await fetch(media(t.audio_path));const b=await r.blob();const f=new File([b],'x.mp3',{type:b.type||'audio/mpeg'});
+  if(!all&&!tracks.some(t=>t.audio_path&&(!t.hash||!t.fp))){}
+  const todo=tracks.filter(t=>t.audio_path&&(all||!t.hash||!t.fp));let done=0,fail=0;
+  const btn=$('scanDup');const label=btn.textContent;btn.disabled=true;
+  const step=async t=>{try{const r=await fetch(media(t.audio_path));if(!r.ok)throw 0;const b=await r.blob();const f=new File([b],'x.mp3',{type:b.type||'audio/mpeg'});
       const upd={hash:await sha256(f)};try{upd.fp=await fingerprint(f)}catch{}
-      await sb.from('tracks').update(upd).eq('id',t.id);Object.assign(t,upd);done++}catch(e){console.warn(e)}
-  }
-  // dubbele zoeken
+      const {error}=await sb.from('tracks').update(upd).eq('id',t.id);if(error)throw error;Object.assign(t,upd);done++}catch(e){fail++;console.warn('scan',t.title,e)}
+    btn.textContent=`Scannen… ${done+fail}/${todo.length}`};
+  for(let i=0;i<todo.length;i+=3)await Promise.all(todo.slice(i,i+3).map(step));
+  btn.textContent=label;btn.disabled=false;
   const pairs=[];
   for(let i=0;i<tracks.length;i++)for(let j=i+1;j<tracks.length;j++){const a=tracks[i],b=tracks[j];
     const why=(a.hash&&a.hash===b.hash)?'zelfde bestand':(a.fp&&b.fp&&fpSimilar(fpParse(a.fp),fpParse(b.fp))>0.88)?'zelfde geluid':nameKey(a.title,a.artist)===nameKey(b.title,b.artist)&&nameKey(a.title,a.artist)!=='|'?'zelfde naam':null;
     if(why)pairs.push([a,b,why])}
+  const noFp=tracks.filter(t=>t.audio_path&&!t.fp).length;
   await loadAll(false);
-  ask('Scan klaar',`<p class="mut">${done} nummers gescand.</p>${pairs.length?`<p><b>${pairs.length} mogelijk dubbel:</b></p><ul class="al">${pairs.map(([a,b,w])=>`<li><div class="grow"><b>${esc(a.title)}</b><span class="mut small">en "${esc(b.title)}" · ${w}</span></div><span class="ed"><button type="button" data-rm="tr" data-id="${esc(b.id)}">Verwijder tweede</button></span></li>`).join('')}</ul>`:'<p>Geen dubbele nummers gevonden. 👍</p>'}`,null);
+  ask('Scan klaar',`<p class="mut">${todo.length?`${done} van de ${todo.length} nummers gescand.`:'Alle nummers waren al gescand.'}${fail?` <b>${fail} lukten niet</b> (geen internet of een kapot bestand). Probeer het later nog eens.`:''}${noFp&&!fail?` ${noFp} nummers konden niet op geluid worden gecontroleerd.`:''}</p>${pairs.length?`<p><b>${pairs.length} mogelijk dubbel:</b></p><ul class="al">${pairs.map(([a,b,w])=>`<li><div class="grow"><b>${esc(a.title)}</b><span class="mut small">en "${esc(b.title)}" · ${w}</span></div><span class="ed"><button type="button" data-rm="tr" data-id="${esc(b.id)}">Verwijder tweede</button></span></li>`).join('')}</ul>`:'<p>Geen dubbele nummers gevonden. 👍</p>'}<button type="button" class="btn ghost sm" id="scanAll">Alles opnieuw scannen</button>`,null);
+  const sa=$('scanAll');if(sa)sa.addEventListener('click',()=>{$('dlg').close();scanExisting(true)});
 }
-$('scanDup').addEventListener('click',scanExisting);
+$('scanDup').addEventListener('click',()=>scanExisting(false));
 $('fIn').addEventListener('change',e=>{addFiles([...e.target.files]);e.target.value=''});
 const dz=$('drop');
 dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});
