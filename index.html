@@ -122,7 +122,7 @@ body.playing .spin{animation-play-state:running}
 .row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1 1 180px}
 .drop{border:2px dashed var(--glow);border-radius:16px;padding:28px;text-align:center;background:rgba(159,243,234,.05)}
 .drop.over{background:rgba(255,207,61,.12);border-color:var(--acc)}
-.q{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
+.q{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px;max-height:220px;overflow:auto}
 .q li{background:var(--deep);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .q progress{flex:1 1 120px;accent-color:var(--acc)}
 .note{background:rgba(255,207,61,.12);border:1px solid var(--acc);border-radius:12px;padding:12px 16px}
@@ -634,10 +634,12 @@ body.mini #miniExit{display:grid!important}
           <label class="btn" for="fIn">Kies bestanden</label>
           <input type="file" id="fIn" accept="audio/*,.mp3" multiple hidden>
         </div>
+        <p class="small" id="qSum" hidden></p>
         <ul class="q" id="queue"></ul>
         <p class="note small" id="upErr" hidden></p>
         <div class="row" style="margin-top:16px"><button class="btn ghost" id="addLinkTrack">+ Nummer met alleen een link</button><button class="btn ghost" id="scanDup">Dubbele nummers zoeken</button></div>
         <p class="mut small">Dubbele nummers worden automatisch tegengehouden. De app kijkt naar het bestand zelf, het geluid (ook als het een ander bestand of een andere naam is) en de titel met artiest.</p>
+        <div class="tools" style="margin-top:16px"><input id="aNrQ" type="search" placeholder="Zoek in je nummers om te bewerken" aria-label="Zoek in je nummers"></div>
         <ul class="al" id="aNr"></ul>
       </div>
 

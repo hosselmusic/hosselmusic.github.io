@@ -430,7 +430,7 @@ function similar(t){
 
 /* ---------- instellingen ---------- */
 let follows=pget('hm-follow',[]),favGenres=pget('hm-genres',[]);
-const APP_VERSION='1.9.0';
+const APP_VERSION='1.9.1';
 $('setNav').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(!b)return;for(const x of $('setNav').children)x.setAttribute('aria-current',x===b);for(const x of document.querySelectorAll('.sec'))x.classList.toggle('on',x.id==='sec-'+b.dataset.sec);if(b.dataset.sec==='app')renderDevices();if(b.dataset.sec==='off')renderDl()});
 function renderMusicPrefs(){
   const arts=[...allArtists(tracks).values()].sort((a,b)=>a.localeCompare(b,'nl'));
@@ -810,7 +810,8 @@ function renderAdmin(){
   if(!admin)return;
   const cw=weeks[0]&&tracks.find(t=>t.id===weeks[0].track);
   $('kp').innerHTML=[[tracks.length,'nummers'],[tracks.filter(canPlay).length,'met mp3'],[ups.length,'nieuwsberichten']].map(x=>`<div><b>${x[0]}</b><span class="mut small">${x[1]}</span></div>`).join('')+`<div><span class="mut small">Track van de week</span><b style="font-size:18px;margin-top:6px">${cw?esc(cw.title):'Nog niet gekozen'}</b></div>`;
-  $('aNr').innerHTML=tracks.map(t=>item('tr',t.id,t.title,[t.artist||'Geen artiest',t.genre,canPlay(t)?'mp3':'geen mp3',ext(t)?'link':''].filter(Boolean).join(' · '),cover(t))).join('')||'<li class="mut">Nog geen nummers.</li>';
+  const aq=typeof sNorm==='function'?sNorm($('aNrQ').value):'';const aTr=aq?tracks.filter(t=>sNorm(t.title+' '+(t.artist||'')).includes(aq)):tracks;
+  $('aNr').innerHTML=aTr.map(t=>item('tr',t.id,t.title,[t.artist||'Geen artiest',t.genre,canPlay(t)?'mp3':'geen mp3',ext(t)?'link':''].filter(Boolean).join(' · '),cover(t))).join('')||'<li class="mut">Nog geen nummers.</li>';
   $('aWk').innerHTML=weeks.map((w,i)=>{const t=tracks.find(x=>x.id===w.track);return item('wk',w.id,(t?t.title:'Verwijderd nummer')+(i===0?' (nu)':''),dstr(w.date)+(w.note?' · '+w.note.slice(0,60):''))}).join('')||'<li class="mut">Nog geen weken.</li>';
   $('aNw').innerHTML=ups.map(u=>item('nw',u.id,u.title,[u.tag,dstr(u.date)].filter(Boolean).join(' · '))).join('')||'<li class="mut">Nog geen berichten.</li>';
   const sel=$('wkSel'),cur=sel.value;
@@ -883,19 +884,22 @@ async function addFiles(files){
   $('upErr').hidden=true;
   const cols=await hasDupCols();
   if(!cols){$('upErr').hidden=false;$('upErr').textContent='Let op: de dubbele-check op geluid werkt pas als je de extra SQL-regel in Supabase hebt uitgevoerd. Nu wordt alleen op titel en artiest gecontroleerd.'}
-  const batch=[];let skipped=0;
+  const batch=[];let skipped=0,upOk=0,upFail=0;const total=files.length;
+  const sum=()=>{const el=$('qSum');el.hidden=false;el.innerHTML=`<b>${upOk} toegevoegd</b> · ${skipped} dubbel overgeslagen · ${upFail} mislukt · ${upOk+skipped+upFail}/${total} klaar <button type="button" class="al-a small" id="qClr" style="margin-left:8px;text-decoration:underline">lijstje leegmaken</button>`;$('qClr').onclick=()=>{$('queue').innerHTML='';el.hidden=true}};
+  const tick2=setInterval(sum,500);
   for(const f of files){
     if(!/^audio\//.test(f.type)&&!/\.(mp3|m4a|wav|ogg)$/i.test(f.name))continue;
     const li=document.createElement('li');const nm=document.createElement('span');nm.textContent=f.name;
     const pr=document.createElement('progress');const st=document.createElement('span');st.className='small mut';st.textContent='Controleren…';
     li.append(nm,pr,st);$('queue').prepend(li);
+    while($('queue').children.length>3)$('queue').lastElementChild.remove(); // alleen de laatste 3 tonen
     try{
       if(f.size>50*1024*1024)throw new Error('Te groot (max 50 MB)');
       const {artist,title}=parseName(f.name);
       const info={name:nameKey(title,artist),hash:await sha256(f),fp:null};
       try{info.fp=await fingerprint(f)}catch(e){console.warn('vingerafdruk lukte niet',e)}
       const dup=findDup(info,batch);
-      if(dup){pr.remove();st.textContent=`Overgeslagen: staat er al in als "${dup.t.title}"${dup.t.artist?' – '+dup.t.artist:''} (${dup.why})`;skipped++;continue}
+      if(dup){pr.remove();st.textContent=`Overgeslagen: staat er al in als "${dup.t.title}"${dup.t.artist?' – '+dup.t.artist:''} (${dup.why})`;skipped++;sum();continue}
       st.textContent='Uploaden…';
       const d=info.fp?+info.fp.split('~')[1]:await durOf(f);const path=await upload(f,'audio');
       const row={title,artist,genre:'',url:'',audio_path:path,duration:Math.round(d)};
@@ -903,9 +907,10 @@ async function addFiles(files){
       const {error}=await sb.from('tracks').insert(row);
       if(error)throw error;
       batch.push({...row});
-      pr.value=1;pr.max=1;st.textContent='Klaar ✓';
-    }catch(err){pr.remove();st.textContent='Mislukt';$('upErr').hidden=false;$('upErr').textContent=f.name+': '+(err&&err.message?err.message:'uploaden mislukt')}
+      pr.value=1;pr.max=1;st.textContent='Klaar ✓';upOk++;
+    }catch(err){upFail++;pr.remove();st.textContent='Mislukt';$('upErr').hidden=false;$('upErr').textContent=f.name+': '+(err&&err.message?err.message:'uploaden mislukt')}
   }
+  clearInterval(tick2);sum();
   if(skipped)toast(`${skipped} dubbel nummer${skipped===1?'':'s'} overgeslagen`);
   await loadAll();
 }
@@ -931,6 +936,7 @@ async function scanExisting(all){
   const sa=$('scanAll');if(sa)sa.addEventListener('click',()=>{$('dlg').close();scanExisting(true)});
 }
 $('scanDup').addEventListener('click',()=>scanExisting(false));
+$('aNrQ').addEventListener('input',()=>renderAdmin());
 $('fIn').addEventListener('change',e=>{addFiles([...e.target.files]);e.target.value=''});
 const dz=$('drop');
 dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});
