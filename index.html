@@ -4,316 +4,161 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HosselMusic</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self'; manifest-src 'self'">
-<link rel="icon" href="icon.png">
-<link rel="stylesheet" href="vendor/fonts.css">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="HosselMusic">
+<meta name="description" content="HosselMusic: dé community voor tunes van (inter)nationale artiesten. Download de gratis app voor Windows, iPhone, Android, Mac en Chromebook.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co https://api.github.com">
 <meta name="theme-color" content="#1c1c1c">
-<meta name="description" content="HosselMusic: dé community voor tunes van (inter)nationale artiesten. Luister op je telefoon of download de app voor je pc.">
+<link rel="icon" href="app/icon.png">
+<link rel="apple-touch-icon" href="app/apple-touch-icon.png">
+<link rel="stylesheet" href="app/vendor/fonts.css">
+<script>
+/* Wie de oude iPhone-app op zijn beginscherm heeft, gaat meteen door naar de app */
+(function(){try{if(navigator.standalone||matchMedia('(display-mode: standalone)').matches){location.replace('app/'+location.hash)}}catch(e){}})();
+</script>
 <style>
 :root{color-scheme:dark;--bg:#0c343d;--deep:#082730;--bar:#1c1c1c;--card:#11404a;--line:#1e5562;--ink:#f9f9f9;--mut:#b9cfd3;--acc:#ffcf3d;--accInk:#1c1c1c;--glow:#9ff3ea}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html{scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Maven Pro",system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Maven Pro",system-ui,sans-serif;overflow-x:clip}
 a{color:var(--glow)}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
 h1,h2,h3{line-height:1.05;margin:0 0 .5em;font-weight:800}
-h2{font-size:clamp(28px,4vw,40px)}
+h2{font-size:clamp(30px,4.4vw,48px)}
 h3{font-size:20px}
-.mut{color:var(--mut)}
-.small{font-size:14px}
-
+.mut{color:var(--mut)}.small{font-size:14px}
+.band{padding-block:clamp(36px,6vw,88px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1200px;margin:0 auto}
+.dark{background:var(--deep)}
 /* header */
-header{position:sticky;top:0;z-index:20;background:var(--bar);border-bottom:1px solid #000}
-.hd{display:flex;align-items:center;gap:16px;max-width:1240px;margin:0 auto;padding:8px max(2vw,16px);flex-wrap:wrap}
-.logo{font:400 26px/1 "Sedgwick Ave Display","Maven Pro",cursive;color:#fff;text-decoration:none;text-shadow:0 0 10px rgba(159,243,234,.55);white-space:nowrap}
+header{position:sticky;top:0;z-index:20;background:var(--bar);border-bottom:1px solid #000;padding-top:env(safe-area-inset-top,0px)}
+.hd{display:flex;align-items:center;gap:14px;max-width:1200px;margin:0 auto;padding:8px max(2vw,16px);flex-wrap:wrap}
+.hd .logo img{height:40px;width:auto;display:block}
 nav{display:flex;gap:2px;overflow-x:auto;flex:1;scrollbar-width:none}
-nav a{flex:none;color:#ddd;text-decoration:none;font-weight:700;font-size:14px;padding:12px 12px;border-radius:8px;text-transform:uppercase;letter-spacing:.02em}
+nav a{flex:none;color:#ddd;text-decoration:none;font-weight:700;font-size:14px;padding:12px;border-radius:8px;text-transform:uppercase;letter-spacing:.02em}
 nav a:hover{background:#2a2a2a;color:#fff}
 nav a[aria-current=page]{color:var(--acc)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--acc);color:var(--accInk);font-weight:800;text-decoration:none}
+@media(max-width:760px){.hd nav{order:3;flex-basis:100%}.hd .logo{margin-right:auto}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;border:0;background:var(--acc);color:var(--accInk);font-weight:800;text-decoration:none;font-size:16px}
 .btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
 .btn.ghost:hover{border-color:var(--glow)}
-.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn.sm{min-height:38px;padding:0 14px;font-size:14px}
+.btn.big{min-height:60px;padding:0 30px;font-size:18px}
 .btn[disabled]{opacity:.5;cursor:default}
-
-/* hero */
-.hero{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 70% 40%,#12505c 0%,var(--bg) 55%,var(--deep) 100%)}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(16px,4vw,48px);align-items:center;min-height:min(62vh,560px)}
-.tag{font:400 clamp(52px,9vw,104px)/.95 "Sedgwick Ave Display",cursive;color:#fff;text-shadow:0 0 18px rgba(159,243,234,.6),0 0 2px #fff;margin:0 0 16px}
-.hero p{font-size:18px;max-width:34em;margin:0 0 24px}
-.cta{display:flex;gap:12px;flex-wrap:wrap}
-.hero svg{width:100%;height:auto;display:block}
-.spin{transform-origin:330px 250px;animation:sp 6s linear infinite;animation-play-state:paused}
-body.playing .spin{animation-play-state:running}
-@keyframes sp{to{transform:rotate(360deg)}}
-@media(max-width:760px){.hero .wrap{grid-template-columns:1fr;min-height:0}.hero svg{max-width:440px;margin:0 auto}}
-
-/* sections */
+.cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+/* views */
 .view{display:none}.view.on{display:block}
-.dark{background:var(--deep)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
-.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(16px,3vw,40px)}
-@media(max-width:820px){.two{grid-template-columns:1fr}}
-.stat{display:flex;gap:clamp(16px,4vw,56px);flex-wrap:wrap;margin-top:28px}
-.stat b{display:block;font-size:clamp(36px,5vw,52px);line-height:1;color:var(--acc)}
-
-/* track list */
-.tools{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
-.tools input,.tools select,.f input,.f select,.f textarea{background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
-.tools input{flex:1 1 220px}
-.tl{list-style:none;margin:0;padding:0}
-.tr{display:grid;grid-template-columns:44px 48px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:8px;border-radius:12px}
-.tr:hover{background:rgba(255,255,255,.04)}
-.tr.cur{background:rgba(255,207,61,.1)}
-.tr.cur .tt{color:var(--acc)}
-.pb{width:44px;height:44px;border-radius:50%;border:0;background:var(--line);display:grid;place-items:center}
-.tr.cur .pb,.pb:hover{background:var(--acc);color:var(--accInk)}
-.cv{width:48px;height:48px;border-radius:8px;object-fit:cover;background:linear-gradient(135deg,#1e5562,#0a2a32);display:grid;place-items:center;font:400 20px "Sedgwick Ave Display";color:var(--glow)}
-.tt{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ta{font-size:14px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gn{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--mut)}
-.fav{background:none;border:0;width:44px;height:44px;color:var(--mut);font-size:20px}
-.fav.on{color:var(--acc)}
-.du{font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
-@media(max-width:560px){.tr{grid-template-columns:44px minmax(0,1fr) auto;gap:8px}.tr .cv,.tr .gn,.tr>span:empty{display:none}.tr .du{display:none}.tr .fav{width:38px}}
-.empty{border:2px dashed var(--line);border-radius:16px;padding:32px;text-align:center}
-.empty h3{font-size:24px}
-
+/* hero */
+.hero{position:relative;overflow:hidden;background:radial-gradient(120% 100% at 75% 30%,#145a66 0%,var(--bg) 55%,var(--deep) 100%)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(20px,5vw,64px);align-items:center;min-height:min(70vh,620px)}
+.hero h1{font-size:clamp(40px,6.4vw,76px);margin:0 0 18px}
+.hero p.lead{font-size:clamp(17px,1.6vw,20px);max-width:32em;margin:0 0 28px;color:#dfeef0}
+.hero .hnote{margin-top:14px}
+.hero svg{width:100%;height:auto;display:block;max-width:520px;margin-inline:auto}
+@media(max-width:820px){.hero .wrap{grid-template-columns:1fr;min-height:0}.hero svg{max-width:380px}}
+.stats{display:flex;gap:clamp(18px,4vw,48px);flex-wrap:wrap;margin-top:34px}
+.stats b{display:block;font-size:clamp(34px,4.6vw,48px);line-height:1;color:var(--acc)}
+/* features */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:16px}
+.feat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.feat .ic{width:52px;height:52px;border-radius:14px;background:var(--deep);display:grid;place-items:center;margin-bottom:14px;color:var(--acc)}
+.feat h3{margin:0 0 6px}
+.feat p{margin:0;color:var(--mut)}
+/* platform cards */
+.plats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
+.plat{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:24px;display:grid;gap:12px;align-content:start}
+.plat.me{border-color:var(--acc);box-shadow:0 0 0 4px rgba(255,207,61,.12)}
+.plat .top{display:flex;gap:14px;align-items:center}
+.plat .pi{width:56px;height:56px;border-radius:16px;background:var(--deep);display:grid;place-items:center;flex:none;color:#fff}
+.plat h3{margin:0}
+.plat ol{margin:0;padding-left:20px;color:#dfeef0}
+.plat ol li{margin:4px 0}
+.tag{display:inline-block;font-size:13px;font-weight:800;border-radius:999px;padding:2px 10px;background:var(--acc);color:var(--accInk)}
+.tag.soft{background:var(--deep);color:var(--mut);border:1px solid var(--line)}
 /* week */
-.wk{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(16px,4vw,48px);align-items:center}
-.wk .big{aspect-ratio:1;border-radius:18px;width:100%;object-fit:cover;background:linear-gradient(135deg,#1e5562,#071f26);display:grid;place-items:center;font:400 64px "Sedgwick Ave Display";color:var(--glow);box-shadow:0 20px 50px rgba(0,0,0,.4)}
-.wk h3{font-size:clamp(30px,4vw,44px)}
-.info{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin:16px 0}
-.info div{border-top:2px solid var(--line);padding-top:6px}
-.info span{display:block;font-size:13px;color:var(--mut)}
-@media(max-width:640px){.wk{grid-template-columns:1fr}.wk .big{max-width:280px}}
-
+.wk{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:clamp(18px,4vw,52px);align-items:center}
+.wk .cv{aspect-ratio:1;border-radius:20px;width:100%;object-fit:cover;background:linear-gradient(135deg,#1e5562,#071f26);display:grid;place-items:center;font:400 72px "Sedgwick Ave Display",cursive;color:var(--glow);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.wk h3{font-size:clamp(32px,4.4vw,52px);margin:6px 0 6px}
+@media(max-width:680px){.wk{grid-template-columns:1fr}.wk .cv{max-width:300px}}
+.empty{border:2px dashed var(--line);border-radius:18px;padding:32px;text-align:center}
 /* links */
-.lk{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);min-height:56px}
+.lkcol{display:grid;gap:10px}
+.lk{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:14px;text-decoration:none;color:var(--ink);min-height:58px}
 .lk:hover{border-color:var(--glow)}
 .lk b{display:block}
 .lk .ar{margin-left:auto;color:var(--acc);font-weight:800}
-.lkcol{display:grid;gap:10px}
-.ed{display:inline-flex;gap:4px}
-.ed button{background:none;border:1px solid var(--line);border-radius:8px;min-height:36px;padding:0 10px;font-size:14px}
-
-/* updates */
-.up{border-left:4px solid var(--acc);padding:4px 0 4px 16px;margin:0 0 20px}
-.up b{font-size:22px}
-.up p{margin:.3em 0 0;white-space:pre-line}
-
-/* forms */
+.big-lk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-bottom:28px}
+.big-lk a{display:flex;gap:16px;align-items:center;padding:22px;border-radius:20px;text-decoration:none;color:#fff;font-weight:800;font-size:20px;min-height:96px}
+.big-lk .tg{background:#229ED9}.big-lk .dc{background:#5865F2}
+.big-lk small{display:block;font-weight:600;font-size:14px;opacity:.9}
+/* collabs */
+.co{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;display:grid;gap:12px;align-content:start}
+.co .tp{display:flex;gap:14px;align-items:center}
+.co .lg{width:64px;height:64px;border-radius:14px;object-fit:cover;background:var(--deep);display:grid;place-items:center;font:400 28px "Sedgwick Ave Display";color:var(--glow);flex:none}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.gn{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--mut)}
+.off{font-size:13px;font-weight:800;color:var(--accInk);background:var(--acc);border-radius:999px;padding:2px 10px}
+/* info */
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(18px,3vw,44px)}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+details.card{padding:0 18px}details.card+details.card{margin-top:10px}
+details summary{cursor:pointer;font-weight:700;min-height:54px;display:flex;align-items:center}
+details p{margin:0 0 16px;white-space:pre-line;color:#dfeef0}
+.news{border-left:4px solid var(--acc);padding:2px 0 2px 16px;margin:0 0 18px}
+.news p{margin:.3em 0 0;white-space:pre-line}
+/* app banner */
+.appband{background:var(--acc);color:var(--accInk)}
+.appband .wrap{display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.appband h2{margin:0}
+.appband .btn{background:var(--bar);color:#fff}
+/* admin */
 .f{display:grid;gap:12px}
 .f label{display:grid;gap:4px;font-weight:600;font-size:14px}
-.f textarea{min-height:100px;resize:vertical}
-.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1 1 180px}
-.drop{border:2px dashed var(--glow);border-radius:16px;padding:28px;text-align:center;background:rgba(159,243,234,.05)}
-.drop.over{background:rgba(255,207,61,.12);border-color:var(--acc)}
-.q{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px;max-height:220px;overflow:auto}
-.q li{background:var(--deep);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.q progress{flex:1 1 120px;accent-color:var(--acc)}
-.note{background:rgba(255,207,61,.12);border:1px solid var(--acc);border-radius:12px;padding:12px 16px}
-.adm{display:none}body.admin .adm{display:revert}
-body.admin .adm.flex{display:flex}
-.badge{font-size:13px;background:var(--acc);color:var(--accInk);border-radius:999px;padding:2px 10px;font-weight:800}
-
-/* player */
-.pl{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bar);border-top:1px solid #000;padding:8px max(2vw,12px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);gap:12px;align-items:center}
-.pl .now{display:flex;gap:10px;align-items:center}
-.pl .ctl{display:flex;flex-direction:column;gap:2px;align-items:center}
-.pl .bt{display:flex;gap:6px;align-items:center}
-.ib{width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:#ddd;display:grid;place-items:center}
-.ib:hover{color:#fff;background:#2a2a2a}
-.ib.on{color:var(--acc)}
-.ib.main{background:#fff;color:#111}
-.ib.main:hover{background:var(--acc)}
-.seek{display:flex;gap:8px;align-items:center;width:100%;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
-input[type=range]{flex:1;accent-color:var(--acc);height:28px}
-.pl .vol{display:flex;gap:6px;align-items:center;justify-content:flex-end}
-.pl .vol input{max-width:120px}
-@media(max-width:760px){.pl{grid-template-columns:minmax(0,1fr) auto}.pl .ctl{grid-column:1/-1;order:3}.pl .vol input{display:none}body{padding-bottom:150px}}
-footer{background:var(--bar);color:var(--mut);font-size:14px}
-footer .wrap{display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap}
-.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#fff;color:#111;padding:10px 18px;border-radius:999px;font-weight:700;z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
-.toast.on{opacity:1}
-dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;max-width:min(520px,92vw);width:100%;padding:20px}
-dialog::backdrop{background:rgba(0,0,0,.6)}
-details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
-/* collabs */
-.co{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:12px;align-content:start}
-.co .top{display:flex;gap:14px;align-items:center}
-.co .lg{width:64px;height:64px;border-radius:14px;object-fit:cover;background:var(--deep);display:grid;place-items:center;font:400 28px "Sedgwick Ave Display";color:var(--glow);flex:none}
-.off{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--accInk);background:var(--acc);border-radius:999px;padding:2px 10px}
-.chips{display:flex;gap:8px;flex-wrap:wrap}
-/* admin */
-.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:0 0 20px;border-bottom:1px solid var(--line)}
+.f input,.f select,.f textarea{background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px}
+.f textarea{min-height:96px;resize:vertical}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1 1 200px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 20px;border-bottom:1px solid var(--line)}
 .tabs button{flex:none;background:none;border:0;border-bottom:3px solid transparent;min-height:48px;padding:0 14px;font-weight:700;color:var(--mut)}
 .tabs button[aria-selected=true]{color:var(--acc);border-color:var(--acc)}
 .pane{display:none}.pane.on{display:block}
-.help{background:var(--deep);border-radius:12px;padding:12px 16px;margin:0 0 16px;color:var(--mut)}
-.help b{color:var(--ink)}
 .al{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
 .al li{display:flex;gap:12px;align-items:center;background:var(--deep);border-radius:12px;padding:10px 12px;flex-wrap:wrap}
-.al li .grow{flex:1 1 200px;min-width:0}
-.al li .grow b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kp{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:20px}
-.kp div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
-.kp b{display:block;font-size:36px;line-height:1;color:var(--acc)}
-.qa{display:grid;gap:10px}
-.faqed{display:grid;gap:8px;background:var(--deep);border-radius:12px;padding:12px}
-/* playlists */
-.pls{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:clamp(16px,3vw,32px);align-items:start}
-@media(max-width:720px){.pls{grid-template-columns:1fr}}
-.pll{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
-.pll button{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:52px;display:flex;gap:10px;align-items:center}
-.pll button[aria-current=true]{border-color:var(--acc);background:rgba(255,207,61,.1)}
-.pll small{color:var(--mut);margin-left:auto}
-.plc{width:36px;height:36px;border-radius:8px;flex:none;overflow:hidden;display:grid;place-items:center;font-weight:800;color:var(--accInk);background:var(--acc)}
-.plhd{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
-.plhd .plc{width:88px;height:88px;border-radius:16px;font-size:34px}
-.plhd h3{font-size:clamp(26px,3.5vw,36px);margin:0}
-.pick{display:grid;gap:8px;max-height:50vh;overflow:auto}
-.pick button{text-align:left;background:var(--deep);border:1px solid var(--line);border-radius:10px;min-height:48px;padding:0 14px}
-.pick button:hover{border-color:var(--acc)}
-.mv{background:none;border:1px solid var(--line);border-radius:8px;width:36px;height:36px;color:var(--ink)}
-/* queue panel */
-.qp{position:fixed;right:0;top:0;bottom:88px;width:min(400px,100%);background:var(--bar);border-left:1px solid #000;z-index:35;padding:16px;overflow:auto;box-shadow:-20px 0 40px rgba(0,0,0,.35)}
-.qph{display:flex;gap:8px;align-items:center;margin-bottom:12px}.qph h3{flex:1}
-.qp .tr{grid-template-columns:44px minmax(0,1fr) auto}.qp .tr .cv,.qp .tr .gn{display:none}
-/* now playing */
-.np{position:fixed;inset:0 0 88px 0;z-index:34;background:radial-gradient(120% 90% at 30% 40%,#13505c,var(--deep) 70%);overflow:auto;padding:max(4vw,16px)}
-.npx{position:absolute;top:16px;right:16px}
-.npw{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,5vw,64px);align-items:center;min-height:100%}
-.npv{width:100%;max-width:460px;margin:0 auto;display:block}
-.npi h2{font-size:clamp(32px,5vw,52px)}
-.spin2{transform-origin:200px 200px;animation:sp 5s linear infinite;animation-play-state:paused}
-body.playing .spin2{animation-play-state:running}
-.eq{display:flex;gap:5px;align-items:flex-end;height:36px;margin:0 0 20px}
-.eq i{width:8px;background:var(--acc);border-radius:3px;height:20%;animation:eq 1s ease-in-out infinite;animation-play-state:paused}
-body.playing .eq i{animation-play-state:running}
-.eq i:nth-child(2){animation-delay:-.2s}.eq i:nth-child(3){animation-delay:-.5s}.eq i:nth-child(4){animation-delay:-.1s}.eq i:nth-child(5){animation-delay:-.7s}.eq i:nth-child(6){animation-delay:-.35s}.eq i:nth-child(7){animation-delay:-.6s}
-@keyframes eq{0%,100%{height:20%}50%{height:100%}}
-@media(max-width:760px){.npw{grid-template-columns:1fr}.qp,.np{bottom:150px}}
-.stt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
-.stt div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
-.stt b{display:block;font-size:clamp(26px,3.5vw,36px);line-height:1;color:var(--acc)}
-.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;margin:0 0 10px}
-.bar .tk{height:8px;border-radius:4px;background:var(--line);grid-column:1/-1;overflow:hidden}.bar .tk i{display:block;height:100%;background:var(--acc)}
-.ib.timer{color:var(--acc)}
-/* home recent + invite + stats */
-.sech{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}.sech h2{margin:0}
-.rc{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:14px}
-.rcc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:left;color:var(--ink);display:grid;gap:8px;position:relative}
-.rcc:hover{border-color:var(--acc)}
-.rcc .cv{width:100%;height:auto;aspect-ratio:1;border-radius:10px;font-size:44px}
-.rcc .pp{position:absolute;right:16px;top:calc(100% - 96px);width:44px;height:44px;border-radius:50%;background:var(--acc);color:var(--accInk);display:grid;place-items:center;font-weight:800;box-shadow:0 6px 16px rgba(0,0,0,.4)}
-.inv{background:var(--acc);color:var(--accInk)}.inv p{margin:0;max-width:40em}
-.invw{display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.inv .btn{background:var(--bar);color:#fff}
-.seg{display:inline-flex;background:var(--deep);border-radius:999px;padding:4px}
-.seg button{border:0;background:none;border-radius:999px;min-height:40px;padding:0 14px;font-weight:700;color:var(--mut)}
-.seg button[aria-pressed=true]{background:var(--acc);color:var(--accInk)}
-.kpi{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin:8px 0 24px}
-.kpi div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
-.kpi b{display:block;font-size:clamp(30px,4vw,44px);line-height:1;color:var(--acc)}
-.days{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px;align-items:end;height:160px;margin-top:8px}
-.days div{display:grid;grid-template-rows:1fr auto;gap:4px;height:100%;text-align:center;font-size:13px;color:var(--mut)}
-.days i{align-self:end;background:var(--acc);border-radius:6px 6px 2px 2px;min-height:2px;display:block}
-.days div.today i{background:var(--glow)}
-/* account verplicht */
-.gate{position:fixed;inset:0;z-index:60;background:radial-gradient(120% 90% at 50% 30%,#13505c,var(--deep) 70%);display:none;place-items:center;padding:24px;text-align:center}
-body.gated .gate{display:grid}
-body.gated .pl{display:none}
-.gatew{max-width:460px;display:grid;justify-items:center;gap:6px}
-.gatew h2{font-size:clamp(30px,5vw,44px);margin:14px 0 4px}
-/* artiestpagina */
-.artb{background:linear-gradient(180deg,#13505c,var(--bg))}
-.arth{display:flex;gap:clamp(16px,3vw,32px);align-items:center;flex-wrap:wrap}
-.arth .big{width:clamp(110px,16vw,170px);height:clamp(110px,16vw,170px);border-radius:50%;display:grid;place-items:center;font:400 clamp(48px,7vw,72px)/1 "Sedgwick Ave Display",cursive;color:var(--glow);background:var(--deep);box-shadow:0 20px 50px rgba(0,0,0,.35);overflow:hidden;flex:none}
-.arth .big img{width:100%;height:100%;object-fit:cover}
-.arth h2{font-size:clamp(36px,6vw,64px);margin:4px 0 8px}
-.al-a{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-decoration:none}
-.al-a:hover{color:var(--acc);text-decoration:underline}
-.kbd{display:inline-block;min-width:28px;text-align:center;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 6px;font-weight:700;background:var(--deep)}
-/* extra instellingen */
-.eqs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}.eqs label{display:grid;gap:4px;font-weight:600;font-size:14px}
-.tools-sel{background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;display:block;margin-top:4px}
-.ex{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:4px;background:var(--mut);color:var(--bar);font-size:11px;font-weight:800;margin-right:6px;vertical-align:1px}
-body.private .av{outline:3px dashed var(--glow);outline-offset:2px}
-body.mini header,body.mini main,body.mini footer,body.mini .np,body.mini .qp{display:none!important}
-body.mini{padding:0;background:var(--bar)}
-body.mini .pl{position:fixed;inset:0;grid-template-columns:1fr;align-content:center;gap:6px;padding:10px 14px;-webkit-app-region:drag}
-body.mini .pl button,body.mini .pl input{-webkit-app-region:no-drag}
-body.mini .pl .vol{justify-content:center}body.mini .pl .vol input,body.mini #bQ,body.mini #bSl{display:none}
-body.mini #miniExit{display:grid!important}
-/* instellingen */
-.setw{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start}
-@media(max-width:760px){.setw{grid-template-columns:1fr}}
-.setnav{display:grid;gap:4px}
-@media(max-width:760px){.setnav{display:flex;overflow-x:auto}}
-.setnav button{flex:none;text-align:left;background:none;border:0;border-radius:10px;min-height:46px;padding:0 14px;font-weight:700;color:var(--mut)}
-.setnav button[aria-current=true]{background:var(--card);color:var(--acc)}
-.sec{display:none}.sec.on{display:block}
-.sec h4{margin:12px 0 8px;font-size:16px}
-.chip{border:1px solid var(--line);background:var(--deep);color:var(--ink);border-radius:999px;min-height:40px;padding:0 14px;font-weight:600}
-.chip[aria-pressed=true]{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
-.dev{display:flex;gap:14px;align-items:center;background:var(--deep);border-radius:12px;padding:14px;margin-bottom:10px}
-.dev .di{width:44px;height:44px;border-radius:10px;background:var(--line);display:grid;place-items:center;font-size:22px;flex:none}
-.fav.dl{color:var(--glow)}
-/* profiel */
-.av{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;color:var(--accInk);background:var(--acc);text-decoration:none;overflow:hidden;border:2px solid transparent}
-.av:hover{border-color:#fff}.av img{width:100%;height:100%;object-fit:cover}
-.prh{display:flex;gap:clamp(16px,3vw,32px);align-items:center;flex-wrap:wrap}
-.prh .big{width:clamp(110px,16vw,170px);height:clamp(110px,16vw,170px);border-radius:50%;display:grid;place-items:center;font-size:56px;font-weight:800;color:var(--accInk);overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35);flex:none}
-.prh .big img{width:100%;height:100%;object-fit:cover}
-.prh h2{font-size:clamp(36px,6vw,64px);margin:4px 0 8px}
-.profs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px;margin-top:12px}
-.profs button{background:var(--deep);border:2px solid var(--line);border-radius:14px;padding:12px 8px;display:grid;justify-items:center;gap:8px;color:var(--ink)}
-.profs button[aria-current=true]{border-color:var(--acc)}
-.profs .pa{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:22px;color:var(--accInk);overflow:hidden}
-.profs .pa img{width:100%;height:100%;object-fit:cover}
-.sets{display:grid;gap:14px}
-.sw{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
-.sw input{appearance:none;width:46px;height:26px;border-radius:999px;background:var(--line);position:relative;flex:none;margin-top:2px;cursor:pointer}
-.sw input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
-.sw input:checked{background:var(--acc)}.sw input:checked::after{left:23px}
-.colors{display:flex;gap:8px;flex-wrap:wrap}.colors button{width:36px;height:36px;border-radius:50%;border:3px solid transparent}.colors button[aria-pressed=true]{border-color:#fff}
-@media(prefers-reduced-motion:reduce){.sw input::after{transition:none}}
-@media(prefers-reduced-motion:reduce){.spin2,.eq i{animation:none}}
-@media(prefers-reduced-motion:reduce){.spin{animation:none}.toast{transition:none}}
-@supports(padding:env(safe-area-inset-top)){header{padding-top:env(safe-area-inset-top)}.pl{padding-bottom:max(8px,env(safe-area-inset-bottom))}}
-.ios{position:fixed;left:12px;right:12px;bottom:calc(160px + env(safe-area-inset-bottom,0px));z-index:45;background:#fff;color:#111;border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.4);display:flex;gap:12px;align-items:center}
-.ios button{background:none;border:0;font-size:22px;min-width:44px;min-height:44px}
-@media(max-width:640px){.hd{gap:8px;padding-top:6px;padding-bottom:6px}.hd nav{order:3;flex-basis:100%;margin:0 -4px}.hd .logo{margin-right:auto}.hd .logo img{height:36px!important}#loginBtn{min-height:36px;padding:0 12px}.av{width:36px;height:36px}}
+.al .grow{flex:1 1 200px;min-width:0}.al .grow b{display:block}
+.ed{display:inline-flex;gap:6px}.ed button{background:none;border:1px solid var(--line);border-radius:8px;min-height:38px;padding:0 10px;font-size:14px}
+.help{background:var(--deep);border-radius:12px;padding:12px 16px;margin:0 0 16px;color:var(--mut)}
+.note{background:rgba(255,207,61,.12);border:1px solid var(--acc);border-radius:12px;padding:12px 16px}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;max-width:min(520px,92vw);width:100%;padding:22px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+footer{background:var(--bar);color:var(--mut);font-size:14px;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+footer .wrap{display:flex;gap:18px;justify-content:space-between;flex-wrap:wrap;align-items:center}
+footer nav a{font-size:13px;padding:8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#fff;color:#111;padding:10px 18px;border-radius:999px;font-weight:700;z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.eq{display:flex;gap:6px;align-items:flex-end;height:40px}
+.eq i{width:9px;background:var(--acc);border-radius:3px;height:30%;animation:eq 1.1s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.6s}.eq i:nth-child(4){animation-delay:-.15s}.eq i:nth-child(5){animation-delay:-.8s}
+@keyframes eq{0%,100%{height:25%}50%{height:100%}}
+.spin{transform-origin:300px 230px;animation:sp 7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.eq i,.spin{animation:none}.toast{transition:none}}
 </style>
 </head>
-<body class="gated">
+<body>
 <header>
   <div class="hd">
-    <a class="logo" href="#home" aria-label="HosselMusic home"><img src="logo-wide.png" alt="HosselMusic" height="40" style="height:40px;width:auto;display:block"></a>
+    <a class="logo" href="#home" aria-label="HosselMusic home"><img src="app/logo-wide.png" alt="HosselMusic"></a>
     <nav id="nav" aria-label="Hoofdmenu">
       <a href="#home">Home</a>
-      <a href="#muziek">Muziek</a>
-      <a href="#playlists">Playlists</a>
+      <a href="#download">Download</a>
       <a href="#week">Track van de week</a>
-      <a href="#stats">Stats</a>
+      <a href="#links">Links</a>
+      <a href="#samen">Samenwerkingen</a>
       <a href="#info">Info &amp; support</a>
-      <a href="#beheer" class="adm">Beheer</a>
     </nav>
-    <button class="ib" id="srchBtn" aria-label="Zoeken" title="Zoeken ( / )"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button><button class="btn sm" id="createBtn" hidden>+ Maken</button><a href="#profiel" class="av" id="avBtn" title="Profiel en instellingen" aria-label="Profiel en instellingen"></a><button class="btn ghost sm" id="loginBtn">Inloggen</button>
+    <a class="btn sm" href="#download">Download de app</a>
   </div>
 </header>
 
@@ -323,243 +168,96 @@ body.mini #miniExit{display:grid!important}
   <div class="hero band">
     <div class="wrap">
       <div>
-        <h1 class="tag">HOSSELMUSIC</h1>
-        <p id="welcome" style="white-space:pre-line">Welkom bij HosselMusic! Dé community voor tunes van (inter)nationale artiesten. Luister direct in de speler, check de Track van de Week en kom erbij in de chatgroepen.</p>
+        <h1>Alle tunes.<br>Eén app.</h1>
+        <p class="lead" id="welcome">HosselMusic is dé community voor tunes van (inter)nationale artiesten. Luister, maak playlists en volg je favoriete artiesten in onze gratis app, zonder reclame.</p>
         <div class="cta">
-          <a class="btn" href="#muziek">Luister nu</a>
-          <a class="btn ghost" href="#week">Track van de week</a>
-          <a class="btn ghost" id="pcDl" href="#" target="_blank" rel="noopener" hidden>Download voor pc</a>
+          <a class="btn big" id="heroDl" href="#download">Download de app</a>
+          <a class="btn ghost" href="#download">Alle apparaten</a>
         </div>
-        <div class="stat">
-          <div><b id="sN">0</b><span class="mut">nummers</span></div>
-          <div><b id="sT">0:00</b><span class="mut">speeltijd</span></div>
+        <p class="hnote mut small" id="heroNote">Gratis voor Windows, iPhone, Android, Mac en Chromebook.</p>
+        <div class="stats">
+          <div><b id="stTracks">–</b><span class="mut">nummers in de app</span></div>
+          <div><b>5</b><span class="mut">soorten apparaten</span></div>
+          <div><b>0</b><span class="mut">reclames</span></div>
         </div>
       </div>
-      <svg viewBox="0 0 560 440" role="img" aria-label="Platenhoes met draaiende vinylplaat en een speaker">
+      <svg viewBox="0 0 600 460" role="img" aria-label="Telefoon met de HosselMusic-app naast een draaiende plaat">
         <defs>
-          <linearGradient id="sl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c1c1c"/><stop offset="1" stop-color="#0d0d0d"/></linearGradient>
-          <radialGradient id="vn" cx=".5" cy=".5" r=".5"><stop offset=".3" stop-color="#202020"/><stop offset="1" stop-color="#050505"/></radialGradient>
-          <linearGradient id="lb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd85c"/><stop offset="1" stop-color="#f0b400"/></linearGradient>
-          <linearGradient id="sp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2b2b"/><stop offset="1" stop-color="#151515"/></linearGradient>
+          <radialGradient id="vn" cx=".5" cy=".5" r=".5"><stop offset=".3" stop-color="#232323"/><stop offset="1" stop-color="#050505"/></radialGradient>
+          <linearGradient id="ph" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f1f1f"/><stop offset="1" stop-color="#0d0d0d"/></linearGradient>
+          <linearGradient id="sc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#145a66"/><stop offset="1" stop-color="#0c343d"/></linearGradient>
+          <clipPath id="scr"><rect x="98" y="62" width="196" height="372" rx="26"/></clipPath>
         </defs>
-        <ellipse cx="290" cy="412" rx="240" ry="18" fill="#04161b" opacity=".7"/>
-        <!-- vinyl -->
+        <ellipse cx="300" cy="440" rx="250" ry="16" fill="#04161b" opacity=".7"/>
         <g class="spin">
-          <circle cx="330" cy="250" r="160" fill="url(#vn)"/>
-          <g fill="none" stroke="#2c2c2c" stroke-width="1.5">
-            <circle cx="330" cy="250" r="145"/><circle cx="330" cy="250" r="128"/><circle cx="330" cy="250" r="112"/><circle cx="330" cy="250" r="96"/><circle cx="330" cy="250" r="80"/>
-          </g>
-          <path d="M210 170 A150 150 0 0 1 300 104" stroke="#9ff3ea" stroke-opacity=".35" stroke-width="6" fill="none" stroke-linecap="round"/>
-          <circle cx="330" cy="250" r="54" fill="url(#lb)"/>
-          <text x="330" y="246" text-anchor="middle" font-family="Sedgwick Ave Display, cursive" font-size="20" fill="#1c1c1c">HOSSEL</text>
-          <text x="330" y="268" text-anchor="middle" font-family="Maven Pro, sans-serif" font-weight="800" font-size="11" fill="#1c1c1c">MUSIC</text>
-          <circle cx="330" cy="250" r="5" fill="#0c343d"/>
+          <circle cx="400" cy="230" r="175" fill="url(#vn)"/>
+          <g fill="none" stroke="#2c2c2c" stroke-width="1.5"><circle cx="400" cy="230" r="158"/><circle cx="400" cy="230" r="138"/><circle cx="400" cy="230" r="118"/><circle cx="400" cy="230" r="98"/></g>
+          <path d="M270 140 A160 160 0 0 1 360 70" stroke="#9ff3ea" stroke-opacity=".35" stroke-width="7" fill="none" stroke-linecap="round"/>
+          <circle cx="400" cy="230" r="58" fill="#ffcf3d"/>
+          <text x="400" y="226" text-anchor="middle" font-family="Sedgwick Ave Display, cursive" font-size="20" fill="#1c1c1c">HOSSEL</text>
+          <text x="400" y="248" text-anchor="middle" font-family="Maven Pro, sans-serif" font-weight="800" font-size="12" fill="#1c1c1c">MUSIC</text>
+          <circle cx="400" cy="230" r="6" fill="#0c343d"/>
         </g>
-        <!-- sleeve -->
-        <rect x="40" y="70" width="250" height="330" rx="10" fill="url(#sl)"/>
-        <rect x="40" y="70" width="250" height="330" rx="10" fill="none" stroke="#333" stroke-width="2"/>
-        <path d="M40 80 Q40 70 50 70 L280 70 Q290 70 290 80 L290 96 L40 96 Z" fill="#2a2a2a"/>
-        <text x="165" y="230" text-anchor="middle" font-family="Sedgwick Ave Display, cursive" font-size="54" fill="#fff" style="text-shadow:none">HM</text>
-        <g fill="#ffcf3d">
-          <rect x="78" y="300" width="14" height="60" rx="3"/><rect x="100" y="280" width="14" height="80" rx="3"/><rect x="122" y="316" width="14" height="44" rx="3"/><rect x="144" y="292" width="14" height="68" rx="3"/><rect x="166" y="270" width="14" height="90" rx="3"/><rect x="188" y="306" width="14" height="54" rx="3"/><rect x="210" y="288" width="14" height="72" rx="3"/><rect x="232" y="322" width="14" height="38" rx="3"/>
+        <rect x="84" y="40" width="224" height="410" rx="38" fill="url(#ph)" stroke="#333" stroke-width="2"/>
+        <rect x="98" y="62" width="196" height="372" rx="26" fill="url(#sc)"/>
+        <g clip-path="url(#scr)">
+          <rect x="98" y="62" width="196" height="40" fill="#1c1c1c"/>
+          <image href="app/logo-wide.png" x="108" y="70" height="24" width="70"/>
+          <rect x="112" y="116" width="168" height="120" rx="14" fill="#11404a"/>
+          <rect x="124" y="128" width="64" height="64" rx="10" fill="#1e5562"/>
+          <text x="156" y="170" text-anchor="middle" font-family="Sedgwick Ave Display, cursive" font-size="30" fill="#9ff3ea">H</text>
+          <rect x="198" y="136" width="70" height="10" rx="5" fill="#f9f9f9"/>
+          <rect x="198" y="154" width="50" height="8" rx="4" fill="#b9cfd3"/>
+          <rect x="124" y="206" width="70" height="18" rx="9" fill="#ffcf3d"/>
+          <g fill="#11404a"><rect x="112" y="248" width="168" height="40" rx="10"/><rect x="112" y="296" width="168" height="40" rx="10"/><rect x="112" y="344" width="168" height="40" rx="10"/></g>
+          <g fill="#1e5562"><circle cx="132" cy="268" r="11"/><circle cx="132" cy="316" r="11"/><circle cx="132" cy="364" r="11"/></g>
+          <g fill="#f9f9f9"><rect x="152" y="260" width="80" height="7" rx="3"/><rect x="152" y="308" width="66" height="7" rx="3"/><rect x="152" y="356" width="90" height="7" rx="3"/></g>
+          <g fill="#b9cfd3"><rect x="152" y="272" width="50" height="6" rx="3"/><rect x="152" y="320" width="44" height="6" rx="3"/><rect x="152" y="368" width="56" height="6" rx="3"/></g>
+          <rect x="98" y="396" width="196" height="40" fill="#1c1c1c"/>
+          <circle cx="196" cy="416" r="12" fill="#fff"/><path d="M192 410v12l10-6z" fill="#111"/>
         </g>
-        <!-- speaker -->
-        <g>
-          <rect x="430" y="210" width="110" height="190" rx="12" fill="url(#sp)"/>
-          <rect x="430" y="210" width="10" height="190" fill="#000" opacity=".35"/>
-          <circle cx="485" cy="258" r="22" fill="#0a0a0a" stroke="#3a3a3a" stroke-width="3"/><circle cx="485" cy="258" r="8" fill="#2a2a2a"/>
-          <circle cx="485" cy="336" r="40" fill="#0a0a0a" stroke="#3a3a3a" stroke-width="4"/><circle cx="485" cy="336" r="16" fill="#2a2a2a"/><circle cx="479" cy="330" r="5" fill="#555"/>
-        </g>
-        <g fill="none" stroke="#9ff3ea" stroke-width="4" stroke-linecap="round" opacity=".7">
-          <path d="M520 150 q20 20 0 40"/><path d="M536 136 q32 34 0 68" opacity=".6"/>
-        </g>
+        <rect x="164" y="48" width="64" height="10" rx="5" fill="#000"/>
       </svg>
     </div>
   </div>
 
   <div class="band dark">
     <div class="wrap">
-      <div id="forYou"></div>
-      <div class="sech"><h2>Recent geluisterd</h2><a class="btn ghost sm" href="#stats">Jouw stats</a></div>
-      <div class="rc" id="recent"></div>
-      <div id="stats" style="margin-top:20px"></div>
+      <h2>Wat zit er in de app?</h2>
+      <div class="grid" id="feats"></div>
     </div>
   </div>
 
   <div class="band">
     <div class="wrap two">
       <div>
-        <h2>Nieuw binnen</h2>
-        <ul class="tl" id="newList"></ul>
-        <p><a class="btn ghost" href="#muziek">Hele bibliotheek</a></p>
+        <h2>Track van de week</h2>
+        <div id="homeWeek"></div>
       </div>
       <div>
         <h2>Nieuws</h2>
-        <div id="upList"></div>
+        <div id="newsList"><p class="mut">Laden…</p></div>
       </div>
     </div>
   </div>
 
-  <div class="band inv">
-    <div class="wrap invw">
-      <div><h2>Nodig je vrienden uit</h2><p>Luister samen naar dezelfde tunes. Stuur je vrienden de downloadlink van HosselMusic via WhatsApp of kopieer hem.</p></div>
-      <button class="btn" data-invite>Vrienden uitnodigen</button>
+  <div class="band appband">
+    <div class="wrap">
+      <div><h2>Klaar om te luisteren?</h2><p style="margin:.4em 0 0">Gratis, zonder reclame, en binnen een minuut geïnstalleerd.</p></div>
+      <a class="btn big" href="#download">Download HosselMusic</a>
     </div>
   </div>
 </section>
 
-<!-- MUZIEK -->
-<section class="view" id="v-muziek">
+<!-- DOWNLOAD -->
+<section class="view" id="v-download">
   <div class="band">
     <div class="wrap">
-      <h2>Muziek</h2>
-      <div class="tools">
-        <input id="q" type="search" placeholder="Zoek op titel of artiest  ( / )" aria-label="Zoeken">
-        <select id="fg" aria-label="Genre"><option value="">Alle genres</option></select>
-        <select id="so" aria-label="Sorteren">
-          <option value="new">Nieuwste eerst</option>
-          <option value="az">Titel A–Z</option>
-          <option value="art">Artiest A–Z</option>
-          <option value="fav">Mijn favorieten</option>
-        </select>
-        <button class="btn ghost" id="playAll">Alles afspelen</button>
-      </div>
-      <div class="chips" id="artSug" style="margin:0 0 14px"></div>
-      <ul class="tl" id="lib"></ul>
+      <h2>Download HosselMusic</h2>
+      <p class="mut" style="max-width:44em">Kies je apparaat. Het is gratis en je hebt geen App Store nodig. Maak daarna in de app een gratis account, dan heb je je playlists en favorieten op al je apparaten.</p>
+      <div class="plats" id="plats"></div>
+      <p class="mut small" style="margin-top:22px">Binnenkort waarschijnlijk ook in de App Store en de Google Play Store. We laten het weten op Telegram.</p>
     </div>
-  </div>
-</section>
-
-<!-- PLAYLISTS -->
-<section class="view" id="v-playlists">
-  <div class="band">
-    <div class="wrap">
-      <h2>Mijn playlists</h2>
-      <p class="mut">Je playlists zijn privé: alleen jij ziet ze. Met een account staan ze op al je apparaten. Voeg nummers toe met de + bij een nummer, en geef je playlist een cover met Bewerken.</p>
-      <div class="pls">
-        <aside>
-          <button class="btn" id="plNew" style="width:100%">+ Nieuwe playlist</button>
-          <ul class="pll" id="plList"></ul>
-        </aside>
-        <div id="plView"></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- STATS -->
-<section class="view" id="v-stats">
-  <div class="band">
-    <div class="wrap">
-      <div class="sech"><h2>Jouw luisterstats</h2><div class="seg" id="stRange" role="group" aria-label="Periode"><button data-r="7" aria-pressed="true">7 dagen</button><button data-r="30" aria-pressed="false">30 dagen</button><button data-r="0" aria-pressed="false">Altijd</button></div></div>
-      <p class="mut" id="stSub">Alleen jij ziet dit. Het hoort bij je profiel op deze pc.</p>
-      <div id="stBody"></div>
-    </div>
-  </div>
-</section>
-
-<!-- INSTELLINGEN -->
-<section class="view" id="v-instellingen">
-  <div class="band">
-    <div class="wrap">
-      <h2 data-i18n="settings">Instellingen</h2>
-      <div class="setw">
-        <nav class="setnav" id="setNav" aria-label="Instellingen">
-          <button data-sec="acc" aria-current="true" data-i18n="s_acc">Account</button>
-          <button data-sec="meld" data-i18n="s_notif">Meldingen</button>
-          <button data-sec="kids" data-i18n="s_kids">Ouderlijk toezicht</button>
-          <button data-sec="cont" data-i18n="s_content">Content en weergave</button>
-          <button data-sec="priv" data-i18n="s_priv">Privacy en sociaal</button>
-          <button data-sec="taal" data-i18n="s_lang">Taal</button>
-          <button data-sec="muz" data-i18n="s_music">Muziek en artiesten</button>
-          <button data-sec="app" data-i18n="s_devices">Apps en apparaten</button>
-          <button data-sec="off" data-i18n="s_offline">Data besparen en offline</button>
-          <button data-sec="afs" data-i18n="s_play">Afspelen</button>
-          <button data-sec="inf" data-i18n="s_info">Informatie</button>
-        </nav>
-        <div>
-          <div class="sec on" id="sec-acc"><h3 data-i18n="s_acc">Account</h3><div id="accBody"></div></div>
-          <div class="sec" id="sec-kids"><h3 data-i18n="s_kids">Ouderlijk toezicht</h3><div id="kidsBody"></div></div>
-          <div class="sec" id="sec-cont"><h3 data-i18n="s_content">Content en weergave</h3><div class="sets">
-            <label class="sw"><input type="checkbox" id="setExpl"><span><b data-i18n="c1">Expliciete content toestaan</b><br><small class="mut" data-i18n="c1d">Nummers met een E (grove taal) worden getoond en afgespeeld.</small></span></label>
-            <label class="sw"><input type="checkbox" id="setTaste"><span><b data-i18n="c2">Smaakprofiel</b><br><small class="mut" data-i18n="c2d">Wat je luistert bepaalt welke nummers je bij "Voor jou" en bij automatisch doorspelen krijgt.</small></span></label>
-            <label class="sw"><input type="checkbox" id="setCreate"><span><b data-i18n="c3">Knop "Maken" in de navigatiebalk</b><br><small class="mut" data-i18n="c3d">Snel een nieuwe playlist maken vanaf elke pagina.</small></span></label>
-          </div></div>
-          <div class="sec" id="sec-priv"><h3 data-i18n="s_priv">Privacy en sociaal</h3><div class="sets">
-            <label class="sw"><input type="checkbox" id="setPrivate"><span><b data-i18n="v1">Privésessie</b><br><small class="mut" data-i18n="v1d">Wat je nu luistert telt niet mee voor je stats, recent geluisterd en je smaakprofiel. Gaat vanzelf uit als je de app afsluit.</small></span></label>
-            <label class="sw"><input type="checkbox" id="setRecentArt"><span><b data-i18n="v2">Onlangs afgespeelde artiesten tonen</b><br><small class="mut" data-i18n="v2d">Laat op je profiel zien naar welke artiesten je onlangs hebt geluisterd.</small></span></label>
-            <label class="sw"><input type="checkbox" id="setPlProf"><span><b data-i18n="v3">Playlists op je profiel tonen</b><br><small class="mut" data-i18n="v3d">Je playlists staan dan op je profielpagina.</small></span></label>
-          </div>
-          <div class="help" style="margin-top:16px" data-i18n="v4">Vrienden volgen, berichten sturen, samen luisteren (Jam), openbare playlists en gebruikers blokkeren werken alleen als iedereen een eigen HosselMusic-account heeft. Dat komt in een volgende versie.</div></div>
-          <div class="sec" id="sec-meld"><h3 data-i18n="s_notif">Meldingen</h3><div class="sets">
-            <label class="sw"><input type="checkbox" id="setNotif"><span><b data-i18n="n1">Melding bij een nieuw nummer</b><br><small class="mut" data-i18n="n1d">Een klein berichtje rechtsonder als het volgende nummer begint.</small></span></label>
-            <label class="sw"><input type="checkbox" id="setNew"><span><b data-i18n="n2">Nieuwe muziek in HosselMusic</b><br><small class="mut" data-i18n="n2d">Een melding als er nieuwe nummers zijn toegevoegd.</small></span></label>
-            <label class="sw"><input type="checkbox" id="setWeek"><span><b data-i18n="n3">Nieuwe Track van de week</b><br><small class="mut" data-i18n="n3d">Een melding als er een nieuwe Track van de week is.</small></span></label>
-            <label class="sw"><input type="checkbox" id="setFol"><span><b data-i18n="n4">Artiesten die je volgt</b><br><small class="mut" data-i18n="n4d">Een melding bij nieuwe muziek van artiesten die je volgt.</small></span></label>
-          </div></div>
-          <div class="sec" id="sec-taal"><h3 data-i18n="s_lang">Taal</h3><p class="mut" data-i18n="langd">Kies de taal van de app.</p><div class="seg" id="langSeg"><button data-lang="nl" aria-pressed="true">Nederlands</button><button data-lang="en" aria-pressed="false">English</button><button data-lang="de" aria-pressed="false">Deutsch</button></div></div>
-          <div class="sec" id="sec-muz"><h3 data-i18n="s_music">Muziek en artiesten</h3>
-            <p class="mut" data-i18n="muzd">Volg artiesten en kies je favoriete genres. Op je homepage zie je dan als eerste muziek die bij jou past.</p>
-            <h4 data-i18n="artists">Artiesten</h4><div class="chips" id="artChips"></div>
-            <h4 style="margin-top:18px" data-i18n="genres">Genres</h4><div class="chips" id="genChips"></div>
-          </div>
-          <div class="sec" id="sec-app"><h3 data-i18n="s_devices">Apps en apparaten</h3><div id="devBody"></div></div>
-          <div class="sec" id="sec-off"><h3 data-i18n="s_offline">Data besparen en offline</h3><div class="sets">
-            <label class="sw"><input type="checkbox" id="setSave"><span><b data-i18n="o1">Data besparen</b><br><small class="mut" data-i18n="o1d">Geen covers laden en nummers pas laden als je op afspelen drukt.</small></span></label>
-            <label class="sw"><input type="checkbox" id="setOffOnly"><span><b data-i18n="o2">Alleen gedownloade muziek tonen</b><br><small class="mut" data-i18n="o2d">Handig in het vliegtuig of als je geen internet hebt.</small></span></label>
-          </div>
-            <div class="card" style="margin-top:16px"><h4 style="margin-top:0" data-i18n="dls">Downloads</h4><p class="mut" id="dlInfo">–</p><div class="row"><button class="btn ghost" id="dlAllFav" data-i18n="dlfav">Favorieten downloaden</button><button class="btn ghost" id="dlClear" data-i18n="dlclear">Alle downloads wissen</button></div><p class="mut small">Download een nummer met de ⤓ bij het nummer, of een hele playlist met de knop bij die playlist. Gedownloade nummers spelen ook zonder internet.</p></div>
-          </div>
-          <div class="sec" id="sec-afs"><h3 data-i18n="s_play">Afspelen</h3><div class="sets">
-            <label class="sw"><input type="checkbox" id="setBg"><span><b data-i18n="p1">Blijf spelen als ik het venster sluit</b><br><small class="mut" data-i18n="p1d">HosselMusic gaat dan naar het icoontje rechtsonder bij de klok.</small></span></label>
-            <label class="sw"><input type="checkbox" id="setAuto"><span><b data-i18n="p2">Opstarten met Windows</b><br><small class="mut" data-i18n="p2d">HosselMusic start mee als je je pc aanzet.</small></span></label>
-            <label class="sw"><input type="checkbox" id="setFade"><span><b data-i18n="p3">Zacht overgaan tussen nummers</b><br><small class="mut" data-i18n="p3d">Het einde van een nummer wordt rustig zachter.</small></span></label>
-            <label class="sw"><input type="checkbox" id="setGapless"><span><b data-i18n="p5">Afspelen zonder pauze</b><br><small class="mut" data-i18n="p5d">Het volgende nummer begint meteen, zonder stilte ertussen.</small></span></label>
-            <label class="sw"><input type="checkbox" id="setClick"><span><b data-i18n="p6">Bedieningsgeluiden</b><br><small class="mut" data-i18n="p6d">Een zacht klikje als je op afspelen, pauze of volgende drukt.</small></span></label>
-            <label class="sw"><input type="checkbox" id="setMono"><span><b data-i18n="p7">Mono-audio</b><br><small class="mut" data-i18n="p7d">Links en rechts klinken hetzelfde. Handig met één oortje in.</small></span></label>
-            <label class="sw"><input type="checkbox" id="setNorm"><span><b data-i18n="p8">Volume normaliseren</b><br><small class="mut" data-i18n="p8d">Alle nummers klinken ongeveer even hard.</small></span></label>
-            <label class="sw"><input type="checkbox" id="setAutoplay"><span><b data-i18n="p4">Automatisch doorspelen</b><br><small class="mut" data-i18n="p4d">Als je wachtrij op is, speelt HosselMusic vergelijkbare nummers.</small></span></label>
-          </div><div class="card" style="margin-top:16px"><h4 style="margin-top:0" data-i18n="eq">Equalizer</h4>
-            <div class="row"><label style="font-weight:600;font-size:14px"><span data-i18n="preset">Voorinstelling</span><select id="eqPre" class="tools-sel"><option value="flat">Uit (normaal)</option><option value="bass">Bass boost</option><option value="hiphop">Hiphop</option><option value="vocal">Stem</option><option value="treble">Helder</option><option value="custom">Eigen</option></select></label></div>
-            <div class="eqs"><label>Bass<input type="range" id="eqB" min="-12" max="12" value="0"></label><label>Midden<input type="range" id="eqM" min="-12" max="12" value="0"></label><label>Hoog<input type="range" id="eqT" min="-12" max="12" value="0"></label></div></div>
-          <div class="row" style="margin-top:16px"><button class="btn" id="miniBtn" data-i18n="mini">Mini-speler (altijd bovenop)</button></div>
-          <div class="row" style="margin-top:16px"><button class="btn ghost" id="clearStats" data-i18n="clearstats">Stats van dit profiel wissen</button><button class="btn ghost" id="quitApp" data-i18n="quit">HosselMusic afsluiten</button></div></div>
-          <div class="sec" id="sec-inf"><h3 data-i18n="s_info">Informatie</h3><div class="qa" id="infoBody"></div></div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- PROFIEL -->
-<section class="view" id="v-profiel">
-  <div class="band">
-    <div class="wrap">
-      <div class="prh" id="prHead"></div>
-      <div class="two" style="margin-top:28px">
-        <div class="card">
-          <h3>Profielen op deze pc</h3>
-          <p class="mut small">Iedereen in huis kan een eigen profiel hebben, met eigen playlists, favorieten en stats.</p>
-          <div class="profs" id="profs"></div>
-          <div class="row" style="margin-top:12px"><button class="btn ghost" id="profAdd">+ Profiel toevoegen</button><button class="btn ghost" data-invite>Vrienden uitnodigen</button></div>
-        </div>
-        <div class="card">
-          <h3>Instellingen</h3>
-          <p class="mut">Meldingen, taal, muziek en artiesten, apparaten, offline luisteren en info.</p>
-          <a class="btn" href="#instellingen">Open instellingen</a>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ARTIEST -->
-<section class="view" id="v-artiest">
-  <div class="band artb">
-    <div class="wrap"><div class="arth" id="artHead"></div></div>
-  </div>
-  <div class="band">
-    <div class="wrap"><ul class="tl" id="artList"></ul></div>
   </div>
 </section>
 
@@ -568,13 +266,29 @@ body.mini #miniExit{display:grid!important}
   <div class="band">
     <div class="wrap">
       <h2>Track van de week</h2>
-      <div id="wkNow"></div>
+      <div id="weekBig"></div>
     </div>
   </div>
-  <div class="band dark">
+</section>
+
+<!-- LINKS -->
+<section class="view" id="v-links">
+  <div class="band">
     <div class="wrap">
-      <h2>Archief</h2>
-      <ul class="tl" id="wkArc"></ul>
+      <h2>Links</h2>
+      <div class="big-lk" id="mainLinks"></div>
+      <div class="grid" id="lkGrid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))"></div>
+    </div>
+  </div>
+</section>
+
+<!-- SAMEN -->
+<section class="view" id="v-samen">
+  <div class="band">
+    <div class="wrap">
+      <h2>Samenwerkingen</h2>
+      <p class="mut" style="max-width:40em">Onze officiële samenwerkingen met artiesten, labels, studio's en andere partners. Wil je samenwerken? Stuur ons een bericht op Discord.</p>
+      <div class="grid" id="coGrid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))"></div>
     </div>
   </div>
 </section>
@@ -584,20 +298,18 @@ body.mini #miniExit{display:grid!important}
   <div class="band">
     <div class="wrap two">
       <div>
-        <h2>Info over HosselMusic</h2>
-        <p id="about" style="white-space:pre-line">HosselMusic is dé community voor tunes van (inter)nationale artiesten. Hier vind je nieuwe muziek, de Track van de Week en alle links naar onze chatgroepen en socials.</p>
+        <h2>Over HosselMusic</h2>
+        <p id="about" style="white-space:pre-line">HosselMusic is dé community voor tunes van (inter)nationale artiesten. In onze app vind je nieuwe muziek, de Track van de Week en je eigen playlists.</p>
+        <h3 style="margin-top:28px">Veelgestelde vragen</h3>
+        <div id="faq"></div>
       </div>
-      <div class="card">
-        <h2>Support</h2>
-        <p id="support" style="white-space:pre-line">Vragen, een nummer insturen als artiest of iets kapot? Laat het ons weten.</p>
-        <div id="contact" class="lkcol"></div>
+      <div>
+        <div class="card">
+          <h2 style="font-size:32px">Support</h2>
+          <p id="support" style="white-space:pre-line">Vragen, hulp met de app of een samenwerking? Stuur ons een bericht op Discord. Ben je artiest en wil je je tune insturen? Dat kan via Telegram.</p>
+          <div class="lkcol" id="contact"></div>
+        </div>
       </div>
-    </div>
-  </div>
-  <div class="band dark">
-    <div class="wrap">
-      <h2>Veelgestelde vragen</h2>
-      <div class="qa" id="faq"></div>
     </div>
   </div>
 </section>
@@ -606,136 +318,102 @@ body.mini #miniExit{display:grid!important}
 <section class="view" id="v-beheer">
   <div class="band">
     <div class="wrap">
-      <h2>Beheer <span class="badge">alleen jij ziet dit</span></h2>
-      <p class="mut">Alles wat je hier opslaat staat meteen op de site.</p>
-      <div class="tabs" role="tablist" id="tabs">
-        <button role="tab" data-tab="ov" aria-selected="true">Overzicht</button>
-        <button role="tab" data-tab="nr">Nummers</button>
-        <button role="tab" data-tab="wk">Track van de week</button>
-        <button role="tab" data-tab="nw">Nieuws</button>
-        <button role="tab" data-tab="tx">Info &amp; support</button>
+      <h2>Beheer van de website</h2>
+      <div id="admLogin" class="card" style="max-width:460px">
+        <form class="f" id="loginF">
+          <p class="mut small">Alleen voor de beheerder van HosselMusic.</p>
+          <label>E-mail<input id="lgE" type="email" required autocomplete="username"></label>
+          <label>Wachtwoord<input id="lgP" type="password" required autocomplete="current-password"></label>
+          <p class="note small" id="lgErr" hidden></p>
+          <button class="btn">Inloggen</button>
+        </form>
       </div>
-
-      <div class="pane on" id="p-ov">
-        <div class="kp" id="kp"></div>
-        <div class="card" style="margin-bottom:16px"><h3 style="margin-top:0">Gebruikers</h3><div id="usageBox"><p class="mut">Laden…</p></div></div>
-        <div class="help"><b>Zo werkt het.</b> Kies hierboven wat je wilt aanpassen. Bij elk onderdeel kun je iets toevoegen, en eronder staat een lijst waarin je alles kunt bewerken of verwijderen.</div>
-        <div class="cta">
-          <button class="btn" data-go="nr">+ Nummers toevoegen</button>
-          <button class="btn ghost" data-go="wk">Track van de week kiezen</button>
-          <button class="btn ghost" data-go="nw">+ Nieuwsbericht</button>
+      <div id="admNo" class="note" hidden>Je bent ingelogd, maar dit account is geen beheerder. <button class="btn ghost sm" id="admOut2">Uitloggen</button></div>
+      <div id="adm" hidden>
+        <div class="row" style="align-items:center;margin-bottom:12px"><p class="mut" style="margin:0">Alles wat je hier opslaat, staat meteen op de website en in de app.</p><div style="flex:0 0 auto"><button class="btn ghost sm" id="admOut">Uitloggen</button></div></div>
+        <div class="tabs" role="tablist" id="tabs">
+          <button role="tab" data-tab="wk" aria-selected="true">Track van de week</button>
+          <button role="tab" data-tab="lk">Links</button>
+          <button role="tab" data-tab="co">Samenwerkingen</button>
+          <button role="tab" data-tab="nw">Nieuws</button>
+          <button role="tab" data-tab="tx">Teksten &amp; downloads</button>
         </div>
-      </div>
-
-      <div class="pane" id="p-nr">
-        <div class="help"><b>Nummers.</b> Sleep je mp3's hieronder. Noem het bestand "Artiest - Titel.mp3", dan vult de site titel en artiest zelf in. Je mp3's worden online opgeslagen, dus iedereen met de app kan ze meteen afspelen. Bij <b>Bewerk</b> kies je een cover, genre of extra link (Spotify, SoundCloud, YouTube). Maximaal 50 MB per bestand.</div>
-        <div class="drop" id="drop">
-          <p><b>Sleep mp3's hierheen</b><br><span class="mut small">of kies ze van je pc</span></p>
-          <label class="btn" for="fIn">Kies bestanden</label>
-          <input type="file" id="fIn" accept="audio/*,.mp3" multiple hidden>
+        <div class="pane on" id="p-wk">
+          <div class="help">Kies een nummer uit de app als Track van de week. Op de website staat dan de cover, titel, artiest en je tekst. Het nummer zelf speelt alleen in de app.</div>
+          <form class="f card" id="wkF">
+            <label>Zoek een nummer<input id="wkQ" type="search" placeholder="Titel of artiest"></label>
+            <label>Nummer<select id="wkSel" required></select></label>
+            <label>Waarom deze track?<textarea id="wkNote"></textarea></label>
+            <button class="btn">Zet als Track van de week</button>
+          </form>
+          <ul class="al" id="aWk"></ul>
         </div>
-        <p class="small" id="qSum" hidden></p>
-        <ul class="q" id="queue"></ul>
-        <p class="note small" id="upErr" hidden></p>
-        <div class="row" style="margin-top:16px"><button class="btn ghost" id="addLinkTrack">+ Nummer met alleen een link</button><button class="btn ghost" id="scanDup">Dubbele nummers zoeken</button></div>
-        <p class="mut small">Dubbele nummers worden automatisch tegengehouden. De app kijkt naar het bestand zelf, het geluid (ook als het een ander bestand of een andere naam is) en de titel met artiest.</p>
-        <div class="tools" style="margin-top:16px"><input id="aNrQ" type="search" placeholder="Zoek in je nummers om te bewerken" aria-label="Zoek in je nummers"></div>
-        <ul class="al" id="aNr"></ul>
-      </div>
-
-      <div class="pane" id="p-wk">
-        <div class="help"><b>Track van de week.</b> Kies een nummer en schrijf er iets bij. De vorige Track van de week gaat dan vanzelf naar het archief.</div>
-        <form class="f card" id="wkF">
-          <label>Nummer<select id="wkSel" required></select></label>
-          <label>Waarom deze track? (trackinfo, verhaal, producer…)<textarea id="wkNote"></textarea></label>
-          <button class="btn">Zet als Track van de week</button>
-        </form>
-        <h3 style="margin-top:24px">Eerdere weken</h3>
-        <ul class="al" id="aWk"></ul>
-      </div>
-
-      <div class="pane" id="p-nw">
-        <div class="help"><b>Nieuws.</b> Korte berichten op de homepage, onder "Nieuws". Bijvoorbeeld "Update 1.3: nieuwe speler", "Nieuwe samenwerking met …" of "Vanavond nieuwe Track van de week".</div>
-        <form class="f card" id="upF">
-          <div class="row">
-            <label>Titel<input id="upV" required placeholder="Bijv. Update 1.3"></label>
-            <label>Soort<select id="upTag"><option>Update</option><option>Nieuws</option><option>Aankondiging</option><option>Samenwerking</option></select></label>
-          </div>
-          <label>Bericht<textarea id="upT" required></textarea></label>
-          <button class="btn">Bericht plaatsen</button>
-        </form>
-        <ul class="al" id="aNw"></ul>
-      </div>
-
-      <div class="pane" id="p-tx">
-        <div class="help"><b>Info &amp; support.</b> De teksten op de homepage en de pagina Info &amp; support, je contactgegevens en de veelgestelde vragen.</div>
-        <form class="f card" id="txF">
-          <label>Welkomsttekst op de homepage<textarea id="txW"></textarea></label>
-          <label>Info over HosselMusic<textarea id="txA"></textarea></label>
-          <label>Supporttekst<textarea id="txS"></textarea></label>
-          <div class="row">
-            <label>E-mailadres voor support<input id="txE" type="email" placeholder="naam@voorbeeld.nl"></label>
-            <label>Supportlink (bijv. WhatsApp of Discord)<input id="txL" type="url" placeholder="https://"></label>
-          </div>
-          <div class="row">
-            <label>Downloadlink van de app (bijv. Google Drive)<input id="txD" type="url" placeholder="https://"></label>
-          </div>
-          <h3 style="margin-top:8px">Veelgestelde vragen</h3>
-          <div id="faqEd" class="qa"></div>
-          <button class="btn ghost" type="button" id="faqAdd">+ Vraag toevoegen</button>
-          <button class="btn">Alles opslaan</button>
-        </form>
+        <div class="pane" id="p-lk">
+          <div class="help">Links op de pagina Links. Kies <b>Telegram</b> of <b>Discord</b> voor de grote knoppen bovenaan, de rest komt per soort eronder.</div>
+          <form class="f card" id="lkF">
+            <div class="row">
+              <label>Soort<select id="lkCat"><option value="telegram">Telegram (grote knop)</option><option value="discord">Discord (grote knop)</option><option value="socials">Socials</option><option value="muziek">Muziek</option><option value="chat">Chatgroepen</option><option value="extras">Extra's / HosselSpecials</option></select></label>
+              <label>Naam<input id="lkName" required placeholder="Bijv. Instagram"></label>
+            </div>
+            <label>Link<input id="lkUrl" type="url" required placeholder="https://"></label>
+            <label>Korte uitleg (mag leeg)<input id="lkNote"></label>
+            <button class="btn">Link toevoegen</button>
+          </form>
+          <ul class="al" id="aLk"></ul>
+        </div>
+        <div class="pane" id="p-co">
+          <div class="help">Officiële samenwerkingen met artiesten, labels, studio's of merken, met logo en links.</div>
+          <form class="f card" id="coF">
+            <div class="row">
+              <label>Naam<input id="coName" required></label>
+              <label>Soort<select id="coType"><option>Artiest</option><option>Label</option><option>Studio</option><option>Merk</option><option>Community</option><option>Anders</option></select></label>
+              <label>Sinds<input id="coSince" type="date"></label>
+            </div>
+            <label>Over deze samenwerking<textarea id="coText"></textarea></label>
+            <div class="row"><label>Website<input id="coWeb" type="url" placeholder="https://"></label><label>Instagram<input id="coIg" type="url" placeholder="https://"></label></div>
+            <div class="row"><label>TikTok<input id="coTt" type="url" placeholder="https://"></label><label>Spotify of YouTube<input id="coSp" type="url" placeholder="https://"></label></div>
+            <label>Logo (mag leeg)<input id="coLogo" type="file" accept="image/*"></label>
+            <button class="btn">Samenwerking toevoegen</button>
+          </form>
+          <ul class="al" id="aCo"></ul>
+        </div>
+        <div class="pane" id="p-nw">
+          <div class="help">Korte berichten op de homepage van de website en in de app.</div>
+          <form class="f card" id="nwF">
+            <div class="row"><label>Titel<input id="nwT" required></label><label>Soort<select id="nwTag"><option>Update</option><option>Nieuws</option><option>Aankondiging</option><option>Samenwerking</option></select></label></div>
+            <label>Bericht<textarea id="nwX" required></textarea></label>
+            <button class="btn">Bericht plaatsen</button>
+          </form>
+          <ul class="al" id="aNw"></ul>
+        </div>
+        <div class="pane" id="p-tx">
+          <form class="f card" id="txF">
+            <label>Welkomsttekst op de homepage<textarea id="txW"></textarea></label>
+            <label>Over HosselMusic<textarea id="txA"></textarea></label>
+            <label>Supporttekst<textarea id="txS"></textarea></label>
+            <div class="row"><label>E-mailadres voor support (mag leeg)<input id="txE" type="email"></label><label>Supportlink (Discord)<input id="txL" type="url" placeholder="https://discord.gg/…"></label></div>
+            <label>Downloadlink voor Windows (laat leeg voor automatisch de nieuwste GitHub-release)<input id="txD" type="url" placeholder="https://"></label>
+            <button class="btn">Opslaan</button>
+          </form>
+          <p class="mut small">De veelgestelde vragen pas je aan in de app, bij Beheer → Info &amp; support.</p>
+        </div>
       </div>
     </div>
   </div>
 </section>
 </main>
 
-<footer class="band">
-  <div class="wrap"><span>© HosselMusic · <button class="btn ghost sm" id="refresh" type="button">Vernieuwen</button></span><span>Alleen muziek met toestemming van de artiest.</span></div>
+<footer class="band" style="padding-block:28px">
+  <div class="wrap">
+    <span>© HosselMusic · Alleen muziek met toestemming van de artiest</span>
+    <nav aria-label="Onderaan"><a href="#download">Download</a><a href="#info">Support</a><a href="app/">Open de web-app</a><a href="#beheer">Beheer</a></nav>
+  </div>
 </footer>
 
-<!-- player -->
-<div class="pl" id="pl">
-  <div class="now" id="openNp" role="button" tabindex="0" title="Open Nu aan het spelen" style="cursor:pointer"><div class="cv" id="pCv">H</div><div style="min-width:0"><div class="tt" id="pT">Niks aan het spelen</div><div class="ta" id="pA">Kies een nummer</div></div></div>
-  <div class="ctl">
-    <div class="bt">
-      <button class="ib" id="bSh" aria-label="Shuffle" title="Shuffle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
-      <button class="ib" id="bPr" aria-label="Vorige"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
-      <button class="ib main" id="bPl" aria-label="Afspelen"><svg id="icPl" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg></button>
-      <button class="ib" id="bNx" aria-label="Volgende"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
-      <button class="ib" id="bRp" aria-label="Herhalen" title="Herhalen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></button>
-    </div>
-    <div class="seek"><span id="tC">0:00</span><input type="range" id="sk" min="0" max="1000" value="0" aria-label="Positie"><span id="tD">0:00</span></div>
-  </div>
-  <div class="vol"><button class="ib" id="miniExit" aria-label="Groot venster" title="Groot venster" hidden>⤢</button><button class="ib" id="bSl" aria-label="Slaaptimer" title="Slaaptimer"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4a8.5 8.5 0 1 0 11.5 11.5z"/></svg></button><button class="ib" id="bQ" aria-label="Wachtrij" title="Wachtrij"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h13M3 12h13M3 18h9M19 14v6M16 17h6"/></svg></button><button class="ib" id="bMu" aria-label="Geluid uit"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8a5 5 0 0 1 0 8" stroke="currentColor" stroke-width="2" fill="none"/></svg></button><input type="range" id="vo" min="0" max="100" value="80" aria-label="Volume"></div>
-</div>
-<audio id="au" preload="metadata"></audio>
-<aside class="qp" id="qp" aria-label="Wachtrij" hidden><div class="qph"><h3 style="margin:0">Wachtrij</h3><button class="btn ghost sm" id="qClear">Leegmaken</button><button class="ib" id="qClose" aria-label="Sluiten">✕</button></div><div id="qBody"></div></aside>
-<div class="np" id="np" hidden>
-  <button class="ib npx" id="npClose" aria-label="Sluiten">✕</button>
-  <div class="npw">
-    <svg viewBox="0 0 400 400" class="npv" aria-hidden="true"><defs><radialGradient id="nvg" cx=".5" cy=".5" r=".5"><stop offset=".3" stop-color="#222"/><stop offset="1" stop-color="#050505"/></radialGradient><clipPath id="npc"><circle cx="200" cy="200" r="70"/></clipPath></defs>
-      <g class="spin2"><circle cx="200" cy="200" r="190" fill="url(#nvg)"/><g fill="none" stroke="#2c2c2c" stroke-width="1.5"><circle cx="200" cy="200" r="170"/><circle cx="200" cy="200" r="150"/><circle cx="200" cy="200" r="130"/><circle cx="200" cy="200" r="110"/><circle cx="200" cy="200" r="90"/></g><path d="M60 120 A175 175 0 0 1 160 30" stroke="#9ff3ea" stroke-opacity=".3" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="200" cy="200" r="70" fill="#ffcf3d"/><image id="npImg" x="130" y="130" width="140" height="140" clip-path="url(#npc)" preserveAspectRatio="xMidYMid slice" href=""/><circle cx="200" cy="200" r="7" fill="#0c343d"/></g></svg>
-    <div class="npi"><p class="mut" id="npSub">Nu aan het spelen</p><h2 id="npT">–</h2><p id="npA" style="font-size:20px;margin:0 0 16px"></p>
-      <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <div class="cta"><button class="btn" id="npPlay">Pauze</button><button class="btn ghost" id="npNext">Volgende</button><button class="btn ghost" id="npShare">Delen</button></div>
-      <h3 style="margin-top:24px">Hierna</h3><ul class="tl" id="npNextList"></ul>
-    </div>
-  </div>
-</div>
-<div class="gate" id="gate"><div class="gatew"><img src="logo-wide.png" alt="HosselMusic" style="height:64px;width:auto"><h2>Welkom bij HosselMusic</h2><p class="mut">Maak een gratis account om te luisteren. Je playlists, favorieten en profiel staan dan op al je apparaten.</p><div class="cta" style="justify-content:center"><button class="btn" id="gateUp">Account maken</button><button class="btn ghost" id="gateIn">Inloggen</button></div><p class="mut small" id="gateWait">Even laden…</p></div></div>
+<dialog id="dlg"><form class="f" id="dlgF"><h3 id="dlgH"></h3><div id="dlgB" class="f"></div><div class="row"><button class="btn ghost" type="button" id="dlgX">Annuleren</button><button class="btn" value="ok">Opslaan</button></div></form></dialog>
 <div class="toast" id="toast" role="status"></div>
-<dialog id="login"><form class="f" id="loginF"><h3 id="lgTitle">Inloggen</h3><p class="mut small" id="lgSub">Log in met je HosselMusic-account.</p><label id="lgNameRow" hidden>Gebruikersnaam<input id="lgN" maxlength="30" autocomplete="nickname"></label><label>E-mail<input id="lgE" type="email" required autocomplete="username"></label><label>Wachtwoord<input id="lgP" type="password" required minlength="6" autocomplete="current-password"></label><p class="note small" id="lgErr" hidden></p><div class="row"><button class="btn ghost" type="button" id="lgX">Annuleren</button><button class="btn" id="lgGo">Inloggen</button></div><button type="button" class="al-a small" id="lgSwitch" style="justify-self:start;min-height:36px">Nog geen account? <b>Account maken</b></button><button type="button" class="al-a small mut" id="lgForgot" style="justify-self:start;min-height:36px">Wachtwoord vergeten?</button></form></dialog>
 
-<dialog id="dlg"><form class="f" method="dialog" id="dlgF"><h3 id="dlgH">Bewerken</h3><div id="dlgB"></div><div class="row"><button class="btn ghost" value="x" type="button" id="dlgX">Annuleren</button><button class="btn" value="ok">Opslaan</button></div></form></dialog>
-
-<script src="vendor/supabase.js"></script>
-<script src="app.js"></script>
-<script>
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-(function(){var ios=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
- try{if(ios&&!standalone&&!localStorage.getItem('hm-ioshint')){var d=document.createElement('div');d.className='ios';d.innerHTML='<img src="icon.png" width="44" height="44" style="border-radius:10px" alt=""><div style="flex:1"><b>Zet HosselMusic op je beginscherm</b><br><span style="font-size:14px">Tik onderaan op Delen (vierkantje met pijl) en kies <b>Zet op beginscherm</b>.</span></div><button aria-label="Sluiten">✕</button>';d.querySelector('button').onclick=function(){d.remove();try{localStorage.setItem('hm-ioshint','1')}catch(e){}};document.body.appendChild(d)}}catch(e){}})();
-</script>
+<script src="app/vendor/supabase.js"></script>
+<script src="site.js"></script>
 </body>
 </html>
