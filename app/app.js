@@ -2,7 +2,7 @@
 {
 const SB_URL='https://trickxjveaxtlothkdsy.supabase.co';
 const SB_KEY='sb_publishable_UC6aeBz6-5DIaH2SkRvCoA_AEDRpjn2';
-const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,flowType:'pkce',detectSessionInUrl:true}});
 
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -69,6 +69,7 @@ async function checkAdmin(){
     return data===true}catch{return false}
 }
 async function setAuth(session){
+  try{const nm=session?.user?.user_metadata?.full_name||session?.user?.user_metadata?.name;const p0=profiles.find(x=>x.id==='p1')||profiles[0];if(nm&&(!p0.name||p0.name==='Ik')){p0.name=String(nm).slice(0,30);ls.set('hm-profiles',profiles)}}catch{}
   const was=loggedIn;loggedIn=!!session;admin=loggedIn?await checkAdmin():false;
   document.body.classList.toggle('admin',admin);document.body.classList.toggle('user',loggedIn);
   document.body.classList.toggle('gated',!loggedIn);$('gateWait').hidden=true;if(!loggedIn){au.pause()}
@@ -80,6 +81,24 @@ sb.auth.getSession().then(({data})=>setAuth(data.session));
 sb.auth.onAuthStateChange((_e,s)=>{setTimeout(()=>setAuth(s),0)});
 let lgMode='in';
 function setLgMode(m){lgMode=m;$('lgTitle').textContent=m==='up'?'Account maken':'Inloggen';$('lgNameRow').hidden=m!=='up';$('lgSub').textContent=m==='up'?'Met een account heb je op je pc en je telefoon dezelfde playlists, favorieten en profiel.':'Log in met je HosselMusic-account.';$('lgGo').textContent=m==='up'?'Account maken':'Inloggen';$('lgSwitch').innerHTML=m==='up'?'Heb je al een account? <b>Inloggen</b>':'Nog geen account? <b>Account maken</b>';$('lgP').autocomplete=m==='up'?'new-password':'current-password';$('lgErr').hidden=true}
+/* inloggen met Google */
+async function googleLogin(){
+  try{
+    if(window.hmDesktop?.oauthStart){
+      const redirectTo=await window.hmDesktop.oauthStart();if(!redirectTo){toast('Inloggen met Google lukt nu niet');return}
+      const {data,error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo,skipBrowserRedirect:true}});if(error)throw error;
+      window.hmDesktop.oauthOpen(data.url);toast('Log in via je browser en kom daarna terug');$('login').close();
+    }else{
+      const redirectTo=location.origin+location.pathname;
+      const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo}});if(error)throw error;
+    }
+  }catch(e){console.error(e);$('lgErr').hidden=false;$('lgErr').textContent=/provider is not enabled|Unsupported provider/i.test(e.message||'')?'Inloggen met Google staat nog niet aan.':'Inloggen met Google lukte niet.'}
+}
+window.hmDesktop?.onOAuthCode?.(async d=>{
+  if(!d||!d.code){toast('Inloggen met Google lukte niet');return}
+  const {error}=await sb.auth.exchangeCodeForSession(d.code);toast(error?'Inloggen met Google lukte niet':'Ingelogd met Google');
+});
+for(const id of ['lgGoogle','gateGoogle']){const b=document.getElementById(id);if(b)b.addEventListener('click',googleLogin)}
 $('lgSwitch').addEventListener('click',()=>setLgMode(lgMode==='up'?'in':'up'));
 $('lgForgot').addEventListener('click',async()=>{const em=$('lgE').value.trim();if(!em){$('lgErr').hidden=false;$('lgErr').textContent='Vul eerst je e-mailadres in.';return}const {error}=await sb.auth.resetPasswordForEmail(em);$('lgErr').hidden=false;$('lgErr').textContent=error?'Dat lukte niet: '+error.message:'Check je mail voor een link om een nieuw wachtwoord te kiezen.'});
 $('loginBtn').addEventListener('click',async()=>{if(loggedIn){await sb.auth.signOut();toast('Uitgelogd');location.hash='#home'}else{setLgMode('in');$('login').showModal()}});
@@ -430,7 +449,7 @@ function similar(t){
 
 /* ---------- instellingen ---------- */
 let follows=pget('hm-follow',[]),favGenres=pget('hm-genres',[]);
-const APP_VERSION='1.9.1';
+const APP_VERSION='2.0.0';
 $('setNav').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(!b)return;for(const x of $('setNav').children)x.setAttribute('aria-current',x===b);for(const x of document.querySelectorAll('.sec'))x.classList.toggle('on',x.id==='sec-'+b.dataset.sec);if(b.dataset.sec==='app')renderDevices();if(b.dataset.sec==='off')renderDl()});
 function renderMusicPrefs(){
   const arts=[...allArtists(tracks).values()].sort((a,b)=>a.localeCompare(b,'nl'));
